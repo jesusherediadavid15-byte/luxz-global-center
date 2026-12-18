@@ -19,3 +19,62 @@
 
 /* LGC · Navidad Nevada */
 .catalog-group{margin-top:28px}.catalog-group-title{font:800 16px Orbitron,sans-serif;letter-spacing:1.5px;color:#d8f3ff;margin:0 0 12px;padding:12px 15px;border:1px solid #8bd7ff55;border-radius:12px;background:linear-gradient(100deg,#173d58,#10263b);box-shadow:0 0 22px #8bd7ff18}.catalog-group .product-grid{margin-top:0}.level-warning,.roblox-warning{border:1px solid #9acde955;background:#a9dfff10;border-radius:12px;padding:13px 15px;color:#e8f7ff;font-size:12px;line-height:1.6;margin:0 0 14px}.roblox-warning p{margin:6px 0 0;color:#c5d9e8}.product .add:disabled{opacity:.55;cursor:not-allowed}.legal-disclaimer{max-width:560px;line-height:1.6;color:#a9c1d3}
+
+
+/* LGC layout fix: groups in a vertical sequence */
+#productGrid{display:block;width:100%;}
+#productGrid>.catalog-group{display:block;width:100%;margin:26px 0 0;}
+#productGrid>.catalog-group:first-child{margin-top:18px;}
+#productGrid>.catalog-group>.product-grid{display:grid;width:100%;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;}
+@media(max-width:700px){#productGrid>.catalog-group>.product-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;}}
+
+.wallet-code-box{display:grid;gap:8px;background:#102d43;border:1px solid #63b9df;border-radius:12px;padding:15px;color:#eaf8ff}.wallet-code-box span,.wallet-code-box small{font-size:12px;color:#b8d9eb}.wallet-code-box strong{font:700 25px Orbitron,monospace;letter-spacing:2px;color:#8fe3ff}.wallet-code-box p{font-size:12px;line-height:1.5;margin:0;color:#d7eaf5}
+
+
+/* LGC catálogo legible: tarjetas grandes y lectura vertical en móvil */
+#productGrid>.catalog-group>.product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;}
+#productGrid>.catalog-group{margin-top:34px;}
+.catalog-group-title{font-size:18px;padding:15px 18px;margin-bottom:15px;}
+.product{min-height:138px;padding:18px;border-radius:16px;gap:16px;}
+.product-name{font-size:17px;line-height:1.4;}
+.product-type{font-size:12px;margin-top:6px;}
+.price{font-size:19px;}
+.price small{font-size:12px;}
+.add{font-size:13px;padding:11px 16px;border-radius:10px;white-space:nowrap;}
+@media(max-width:700px){
+ #productGrid>.catalog-group>.product-grid{grid-template-columns:minmax(0,1fr);gap:12px;}
+ #productGrid>.catalog-group{margin-top:30px;}
+ .catalog-group-title{font-size:17px;padding:14px 16px;}
+ .product{min-height:118px;padding:17px;gap:13px;}
+ .product-name{font-size:17px;}
+ .product-type{font-size:12px;}
+ .product-bottom{flex-direction:row;align-items:center;gap:12px;}
+ .price{font-size:18px;}
+ .price small{font-size:12px;}
+ .add{font-size:13px;padding:11px 16px;}
+}
+
+/* LGC · NAVIDAD NEVADA — tema visual reforzado */
+:root{--bg:#071522;--panel:#10283b;--panel2:#16364d;--line:#47718a;--blue:#bcecff;--purple:#d7eaff;--cyan:#e6f8ff}
+body{background:radial-gradient(ellipse at 8% 8%,#16445b88 0,transparent 34%),radial-gradient(ellipse at 92% 18%,#174b3a66 0,transparent 30%),linear-gradient(180deg,#071522 0%,#0b2030 52%,#071522 100%)}
+.snow{z-index:11;opacity:.72;background-image:radial-gradient(3px 3px at 20px 30px,#fff 55%,transparent 60%),radial-gradient(2px 2px at 80px 120px,#e7f8ff 55%,transparent 60%),radial-gradient(3px 3px at 180px 70px,#c8eaff 55%,transparent 60%),radial-gradient(1.5px 1.5px at 130px 160px,#fff 55%,transparent 60%);background-size:220px 180px;animation:snow 11s linear infinite}
+.topbar{background:linear-gradient(90deg,#071a28f2,#102b39f2,#071a28f2);border-bottom:1px solid #bcecff55;box-shadow:0 3px 22px #0005}
+.topbar:after{content:'❄  ✦  ❄  ✦  ❄  ✦  ❄';position:absolute;left:0;right:0;top:100%;height:19px;display:flex;align-items:center;justify-content:space-around;color:#d9f4ff;font-size:12px;letter-spacing:8px;opacity:.8;pointer-events:none;text-shadow:0 0 9px #8bd7ff}
+.brand-mark{background:linear-gradient(135deg,#d9f5ff,#4d91a8);color:#092033;box-shadow:0 0 22px #8bd7ff66}
+.hero{background:radial-gradient(ellipse at 75% 35%,#c7edff12,transparent 42%)}
+.hero .eyebrow,.section-head .eyebrow{color:#c7f1ff}
+.hero h1 span{background:linear-gradient(90deg,#f3fbff,#a8dfff,#d5f3ff);-webkit-background-clip:text;color:transparent}
+.hero-note{color:#d7f3ff;text-shadow:0 0 12px #8bd7ff66}
+.hero-card{border-color:#bcecffaa;background:linear-gradient(145deg,#173f53ee,#102b3dee);box-shadow:0 20px 70px #0009,0 0 50px #8bd7ff44}
+.hero-card strong{color:#d7f3ff}
+.orbit{border-color:#bcecff66}.hero-symbol{color:#bcecff25}.spark{color:#e1f7ff;text-shadow:0 0 12px #9bdfff}
+.trust-strip{background:linear-gradient(90deg,#0d2938,#123747,#0d2938);border-color:#bcecff33;color:#e1f5ff}
+.catalog-group-title{color:#f1fbff;border-color:#bcecff88;background:linear-gradient(100deg,#16465a,#123344 55%,#173e39);box-shadow:0 0 24px #8bd7ff20}
+.product{background:linear-gradient(145deg,#153348,#102638);border-color:#47718a}
+.product:hover{border-color:#c7edff;box-shadow:0 10px 30px #0006,0 0 18px #8bd7ff22}
+.add{background:linear-gradient(110deg,#1d6681,#28765c);color:#f4fcff}.add:hover{background:linear-gradient(110deg,#287f9d,#318b68)}
+.how{background:linear-gradient(180deg,#0b2230,#102b35);border-top-color:#bcecff33}
+.steps article{background:linear-gradient(145deg,#153348,#102638);border-color:#47718a}
+.steps i{color:#c7edff}
+footer{border-top-color:#bcecff33}
+@media(max-width:700px){.topbar:after{font-size:10px;letter-spacing:4px;height:16px}.snow{opacity:.58}}
