@@ -1,132 +1,26 @@
-const WHATSAPP_NUMBER = "5491171432836";
-const products = [
-  // FREE FIRE - DIAMANTES
-  ...[
-    ["110 + bono", "0.76", 1350], ["341 + bono", "2.25", 3990], ["572 + bono", "3.70", 6490],
-    ["1.166 + bono", "7.10", 12490], ["2.398 + bono", "14.00", 24490], ["6.160 + bono", "35.80", 62490]
-  ].map(([name, usdt, ars]) => ({game:"Free Fire", category:"Diamantes", name, usdt, ars})),
-  // FREE FIRE - TARJETAS
-  ...[
-    ["Tarjeta básica", "0.39", 680], ["Tarjeta semanal", "1.62", 2820], ["Tarjeta mensual", "7.55", 13140]
-  ].map(([name, usdt, ars]) => ({game:"Free Fire", category:"Tarjetas", name, usdt, ars})),
-  // FREE FIRE - SUBIDA DE NIVEL
-  ...[
-    ["Subida a nivel 6", "0.31", 540], ["Subida a nivel 10", "0.46", 800], ["Subida a nivel 15", "0.46", 800],
-    ["Subida a nivel 20", "0.46", 800], ["Subida a nivel 25", "0.46", 800], ["Subida a nivel 30", "0.74", 1290]
-  ].map(([name, usdt, ars]) => ({game:"Free Fire", category:"Subida de nivel", name, usdt, ars})),
-
-  // ROBLOX: +18 y U18 solo donde Central One ofrece ambas categorías.
-  ...[
-    [100,"0.90",1550,true],[200,"1.75",3050,true],[300,"2.60",4500,false],[400,"3.45",6000,true],
-    [500,"4.20",7300,true],[600,"5.10",8850,false],[700,"5.95",10350,false],[800,"6.75",11750,true],
-    [900,"7.60",13200,false],[1000,"8.25",14350,true],[1100,"9.20",16000,false],[1200,"10.05",17500,false],
-    [1300,"11.10",19300,false],[1400,"11.95",20800,false],[1500,"12.40",21600,false],[1600,"13.65",23750,false],
-    [1700,"14.25",24800,true],[1800,"15.05",26200,false],[1900,"16.25",28300,false],[2000,"16.50",28700,true],
-    [2100,"17.55",30550,false],[2200,"18.40",32000,false],[2300,"19.25",33500,false],[2400,"20.05",34900,false],
-    [2500,"20.60",35850,true],[3000,"24.75",43050,false],[3500,"28.85",50200,false],[4000,"32.95",57350,false],
-    [4500,"39.50",68750,true],[5000,"41.20",71700,true]
-  ].flatMap(([amount,usdt,ars,hasU18]) => [
-    {game:"Roblox", category:"Robux", name:`${Number(amount).toLocaleString("es-AR")} Robux`, variant:"+18", usdt, ars},
-    ...(hasU18 ? [{game:"Roblox", category:"Robux", name:`${Number(amount).toLocaleString("es-AR")} Robux`, variant:"U18", usdt, ars}] : [])
-  ]),
-
-  // BLOOD STRIKE
-  ...[
-    [51,"0.45",800],[105,"0.80",1400],[210,"1.50",2600],[320,"2.30",4000],[540,"3.80",6600],
-    [640,"4.50",7850],[645,"4.55",7900],[750,"5.30",9200],[860,"6.00",10450],[965,"6.80",11850],
-    [1100,"7.50",13050],[2260,"14.70",25600],[3360,"20.80",36200],[5800,"36.92",64250]
-  ].map(([amount,usdt,ars]) => ({game:"Blood Strike", category:"Golds", name:`${Number(amount).toLocaleString("es-AR")} Golds`, usdt, ars})),
-
-  // PUBG MOBILE - UC Y PASES
-  ...[
-    ["60 UC","0.94",1640],["325 UC","4.67",8130],["660 UC","9.30",16180],["1.800 UC","23.96",41690],
-    ["3.850 UC","46.83",81480],["8.100 UC","94.82",164990]
-  ].map(([name,usdt,ars]) => ({game:"PUBG Mobile", category:"UC", name, usdt, ars})),
-  ...[
-    ["Prime 6 meses","5.45",9500],["Prime 12 meses","10.92",19000],
-    ["Prime Plus 6 meses","54.20",94300],["Prime Plus 12 meses","109.10",189830]
-  ].map(([name,usdt,ars]) => ({game:"PUBG Mobile", category:"Pases", name, usdt, ars})),
-
-  // MOBILE LEGENDS GLOBAL
-  ...[
-    [112,"1.60",2800],[172,"2.70",4700],[257,"3.90",6800],[275,"4.10",7150],[344,"5.30",9250],
-    [430,"6.60",11500],[565,"8.35",14500],[792,"11.75",20450],[964,"14.30",24900],
-    [1136,"16.95",29500],[1498,"22.35",38900],[2539,"36.60",63700],[3073,"44.35",77200],
-    [4032,"57.40",99900],[5100,"72.85",126750]
-  ].map(([amount,usdt,ars]) => ({game:"Mobile Legends Global", category:"Diamantes", name:`${Number(amount).toLocaleString("es-AR")} diamantes`, usdt, ars, note:"Requiere Player ID y Zone ID"})),
-
-  // DELTA FORCE GLOBAL
-  ...[
-    [300,"4.49",7810],[420,"6.30",10960],[680,"8.97",15610],[1280,"18.03",31370],
-    [1680,"22.52",39180],[3280,"45.00",78300],[6480,"89.77",156200]
-  ].map(([amount,usdt,ars]) => ({game:"Delta Force Global", category:"Coins · PIN", name:`${Number(amount).toLocaleString("es-AR")} Coins`, usdt, ars, note:"Entrega mediante PIN"}))
+const GAMES=[
+{id:'ff',name:'Free Fire',logo:'/images/logos/free-fire.svg',subtitle:'Diamantes, tarjetas y subida de nivel',items:[
+['110 + bono','0.76','1.350','Diamantes'],['341 + bono','2.25','3.990','Diamantes'],['572 + bono','3.70','6.490','Diamantes'],['1.166 + bono','7.10','12.490','Diamantes'],['2.398 + bono','14.00','24.490','Diamantes'],['6.160 + bono','35.80','62.490','Diamantes'],['Tarjeta básica','0.39','680','Tarjetas'],['Tarjeta semanal','1.62','2.820','Tarjetas'],['Tarjeta mensual','7.55','13.140','Tarjetas'],['Nivel 6','0.31','540','Subida de nivel'],['Nivel 10','0.46','800','Subida de nivel'],['Nivel 15','0.46','800','Subida de nivel'],['Nivel 20','0.46','800','Subida de nivel'],['Nivel 25','0.46','800','Subida de nivel'],['Nivel 30','0.74','1.290','Subida de nivel']]},
+{id:'roblox',name:'Roblox',logo:'/images/logos/roblox.svg',subtitle:'Robux · categorías +18 y U18 según disponibilidad',items:[
+['100 Robux +18','0.90','1.550','+18'],['100 Robux U18','0.90','1.550','U18'],['200 Robux +18','1.75','3.050','+18'],['200 Robux U18','1.75','3.050','U18'],['300 Robux +18','2.60','4.500','+18'],['400 Robux +18','3.45','6.000','+18'],['400 Robux U18','3.45','6.000','U18'],['500 Robux +18','4.20','7.300','+18'],['500 Robux U18','4.20','7.300','U18'],['600 Robux +18','5.10','8.850','+18'],['700 Robux +18','5.95','10.350','+18'],['800 Robux +18','6.75','11.750','+18'],['800 Robux U18','6.75','11.750','U18'],['900 Robux +18','7.60','13.200','+18'],['1.000 Robux +18','8.25','14.350','+18'],['1.000 Robux U18','8.25','14.350','U18'],['1.100 Robux +18','9.20','16.000','+18'],['1.200 Robux +18','10.05','17.500','+18'],['1.300 Robux +18','11.10','19.300','+18'],['1.400 Robux +18','11.95','20.800','+18'],['1.500 Robux +18','12.40','21.600','+18'],['1.600 Robux +18','13.65','23.750','+18'],['1.700 Robux +18','14.25','24.800','+18'],['1.700 Robux U18','14.25','24.800','U18'],['1.800 Robux +18','15.05','26.200','+18'],['1.900 Robux +18','16.25','28.300','+18'],['2.000 Robux +18','16.50','28.700','+18'],['2.000 Robux U18','16.50','28.700','U18'],['2.100 Robux +18','17.55','30.550','+18'],['2.200 Robux +18','18.40','32.000','+18'],['2.300 Robux +18','19.25','33.500','+18'],['2.400 Robux +18','20.05','34.900','+18'],['2.500 Robux +18','20.60','35.850','+18'],['2.500 Robux U18','20.60','35.850','U18'],['3.000 Robux +18','24.75','43.050','+18'],['3.500 Robux +18','28.85','50.200','+18'],['4.000 Robux +18','32.95','57.350','+18'],['4.500 Robux +18','39.50','68.750','+18'],['4.500 Robux U18','39.50','68.750','U18'],['5.000 Robux +18','41.20','71.700','+18'],['5.000 Robux U18','41.20','71.700','U18']]},
+{id:'blood',name:'Blood Strike',logo:'/images/logos/blood-strike.svg',subtitle:'Golds',items:[['51 Golds','0.45','800'],['105 Golds','0.80','1.400'],['210 Golds','1.50','2.600'],['320 Golds','2.30','4.000'],['540 Golds','3.80','6.600'],['640 Golds','4.50','7.850'],['645 Golds','4.55','7.900'],['750 Golds','5.30','9.200'],['860 Golds','6.00','10.450'],['965 Golds','6.80','11.850'],['1.100 Golds','7.50','13.050'],['2.260 Golds','14.70','25.600'],['3.360 Golds','20.80','36.200'],['5.800 Golds','36.92','64.250']]},
+{id:'pubg',name:'PUBG Mobile',logo:'/images/logos/pubg-mobile.svg',subtitle:'UC y membresías Prime',items:[['60 UC','0.94','1.640'],['325 UC','4.67','8.130'],['660 UC','9.30','16.180'],['1.800 UC','23.96','41.690'],['3.850 UC','46.83','81.480'],['8.100 UC','94.82','164.990'],['Prime 6 meses','5.45','9.500'],['Prime 12 meses','10.92','19.000'],['Prime Plus 6 meses','54.20','94.300'],['Prime Plus 12 meses','109.10','189.830']]},
+{id:'ml',name:'Mobile Legends',logo:'/images/logos/mobile-legends.svg',subtitle:'Diamantes Global · requiere Player ID y Zone ID',items:[['112 diamantes','1.60','2.800'],['172 diamantes','2.70','4.700'],['257 diamantes','3.90','6.800'],['275 diamantes','4.10','7.150'],['344 diamantes','5.30','9.250'],['430 diamantes','6.60','11.500'],['565 diamantes','8.35','14.500'],['792 diamantes','11.75','20.450'],['964 diamantes','14.30','24.900'],['1.136 diamantes','16.95','29.500'],['1.498 diamantes','22.35','38.900'],['2.539 diamantes','36.60','63.700'],['3.073 diamantes','44.35','77.200'],['4.032 diamantes','57.40','99.900'],['5.100 diamantes','72.85','126.750']]},
+{id:'delta',name:'Delta Force',logo:'/images/logos/delta-force.svg',subtitle:'Global · entrega mediante PIN',items:[['300 Coins','4.49','7.810'],['420 Coins','6.30','10.960'],['680 Coins','8.97','15.610'],['1.280 Coins','18.03','31.370'],['1.680 Coins','22.52','39.180'],['3.280 Coins','45.00','78.300'],['6.480 Coins','89.77','156.200']]}
 ];
-
-const countrySelect = document.getElementById("country");
-const gameSelect = document.getElementById("game");
-const catalog = document.getElementById("catalog");
-const emptyState = document.getElementById("empty-state");
-const currencyNote = document.getElementById("currency-note");
-
-// Identificadores visuales originales para reconocer cada juego en el catálogo.
-const gameLogos = {
-  "Free Fire": {src:"/images/logos/free-fire.svg", alt:"Free Fire"},
-  "Roblox": {src:"/images/logos/roblox.svg", alt:"Roblox"},
-  "Blood Strike": {src:"/images/logos/blood-strike.svg", alt:"Blood Strike"},
-  "PUBG Mobile": {src:"/images/logos/pubg-mobile.svg", alt:"PUBG Mobile"},
-  "Mobile Legends Global": {src:"/images/logos/mobile-legends.svg", alt:"Mobile Legends"},
-  "Delta Force Global": {src:"/images/logos/delta-force.svg", alt:"Delta Force"}
-};
-
-function makeCard(product, country) {
-  const card = document.createElement("article");
-  card.className = "product-card";
-  const badge = product.variant ? `<span class="variant ${product.variant === "U18" ? "u18" : "adult"}">${product.variant}</span>` : "";
-  const localPrice = country === "Argentina" && product.ars != null
-    ? `<p class="local-price">${new Intl.NumberFormat("es-AR", {style:"currency",currency:"ARS",maximumFractionDigits:0}).format(product.ars)} <small>ARS</small></p>`
-    : `<p class="local-price muted-price">${country === "Argentina" ? "Precio local" : "Equivalente local"} <small>a confirmar</small></p>`;
-  const logo = gameLogos[product.game];
-  card.innerHTML = `
-    <div class="card-top"><img class="product-game-logo" src="${logo.src}" alt="${logo.alt}" loading="lazy"><span class="category">${product.category}</span>${badge}</div>
-    <h3>${product.name}</h3>
-    <p class="usdt-price">${product.usdt} <small>USDT</small></p>
-    ${localPrice}
-    ${product.note ? `<p class="product-note">${product.note}</p>` : ""}
-    <button class="order-button" type="button">Pedir <span>↗</span></button>`;
-  card.querySelector("button").addEventListener("click", () => {
-    const methods = country === "Argentina" ? "Binance o Mercado Pago por transferencia manual" : "Binance (USDT)";
-    const message = `Hola, quiero pedir una recarga en LUXZ GLOBAL CENTER. País: ${country}. Juego: ${product.game}. Producto: ${product.name}${product.variant ? ` (${product.variant})` : ""}. Precio publicado: ${product.usdt} USDT${country === "Argentina" ? ` / ${new Intl.NumberFormat("es-AR").format(product.ars)} ARS` : ""}. Método de pago a coordinar: ${methods}. ¿Me confirman disponibilidad y los pasos para completar el pedido?`;
-    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`, "_blank", "noopener,noreferrer");
-  });
-  return card;
-}
-
-function renderCatalog() {
-  const country = countrySelect.value;
-  const game = gameSelect.value;
-  const visible = products.filter(product => game === "Todos" || product.game === game);
-  catalog.innerHTML = "";
-  currencyNote.textContent = country === "Argentina"
-    ? "Argentina: se muestran los precios en USDT y pesos argentinos."
-    : `${country}: se muestran precios en USDT; el equivalente en moneda local se confirma por WhatsApp.`;
-  const games = [...new Set(visible.map(product => product.game))];
-  for (const gameName of games) {
-    const section = document.createElement("section");
-    section.className = "game-section";
-    const heading = document.createElement("div");
-    heading.className = "game-heading";
-    const logo = gameLogos[gameName];
-    heading.innerHTML = `<img class="game-logo" src="${logo.src}" alt="${logo.alt}" loading="lazy"><div class="game-heading-title"><h2>${gameName}</h2><span class="item-count">${visible.filter(p => p.game === gameName).length} productos</span></div>`;
-    const grid = document.createElement("div");
-    grid.className = "product-grid";
-    visible.filter(product => product.game === gameName).forEach(product => grid.appendChild(makeCard(product, country)));
-    section.append(heading, grid);
-    catalog.appendChild(section);
-  }
-  emptyState.hidden = visible.length > 0;
-}
-
-countrySelect.addEventListener("change", renderCatalog);
-gameSelect.addEventListener("change", renderCatalog);
-document.getElementById("year").textContent = new Date().getFullYear();
-renderCatalog();
+let active='ff',cart=[];let liveRates={VES:null,COP:null,updatedAt:null};const $=s=>document.querySelector(s);const country=$('#country'),grid=$('#productGrid'),gallery=$('#gameGallery'),catalogView=$('#gameCatalogView');
+function arsValue(v){return Number(String(v).replace(/\./g,''))}
+function localEquivalent(usd,code){const rate=liveRates[code];if(!rate)return null;const amount=Number(usd)*rate;return code==='VES'?`Bs. ${amount.toLocaleString('es-VE',{maximumFractionDigits:2})}`:`$ ${Math.round(amount).toLocaleString('es-CO')} COP`}
+function money(usd,ars){if(country.value==='AR')return `$${arsValue(ars).toLocaleString('es-AR')} ARS`;if(country.value==='VE')return `${usd} USDT${localEquivalent(usd,'VES')?' · '+localEquivalent(usd,'VES'):''}`;return `${usd} USDT${localEquivalent(usd,'COP')?' · '+localEquivalent(usd,'COP'):''}`}
+async function refreshRates(){try{const response=await fetch('/.netlify/functions/exchange-rates',{cache:'no-store'});if(!response.ok)throw new Error('Cotización temporalmente no disponible');const data=await response.json();liveRates={...liveRates,...data.rates,updatedAt:data.updatedAt};if(!catalogView.hidden)renderProducts();renderCart();const note=$('#rateStatus');if(note){const d=new Date(data.updatedAt);note.textContent=`Referencia Binance P2P · actualizada ${d.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})}`}}catch(error){const note=$('#rateStatus');if(note)note.textContent='No se pudo consultar Binance ahora. Se mostrará solo el precio en USDT.'}}
+setInterval(refreshRates,5*60*1000);
+function renderGames(filter=''){const q=filter.trim().toLocaleLowerCase('es');const matches=GAMES.filter(g=>g.name.toLocaleLowerCase('es').includes(q));gallery.innerHTML=matches.map(g=>`<button class="game-card" data-id="${g.id}" aria-label="Abrir catálogo de ${g.name}"><span class="game-image"><img src="${g.logo}" alt="${g.name}" loading="lazy"></span><span class="game-card-name">${g.name}</span></button>`).join('')||'<p class="no-games">No encontramos ese juego.</p>';gallery.querySelectorAll('.game-card').forEach(b=>b.onclick=()=>openGame(b.dataset.id))}
+function openGame(id){active=id;const g=GAMES.find(x=>x.id===active);gallery.hidden=true;$('.game-search').hidden=true;catalogView.hidden=false;$('#gameTitle').textContent=g.name;$('#gameSubtitle').textContent=g.subtitle;$('#selectedGameLogo').src=g.logo;$('#selectedGameLogo').alt=g.name;renderProducts();catalogView.scrollIntoView({behavior:'smooth',block:'start'})}
+function showGames(){catalogView.hidden=true;gallery.hidden=false;$('.game-search').hidden=false;renderGames($('#gameSearch').value);$('#juegos').scrollIntoView({behavior:'smooth',block:'start'})}
+function renderProducts(){const g=GAMES.find(x=>x.id===active);$('#currencyNote').textContent=country.value==='AR'?'Precios en USDT y ARS':country.value==='VE'?'USDT + equivalente en bolívares':'USDT + equivalente en pesos colombianos';const rateCode=country.value==='VE'?'VES':country.value==='CO'?'COP':null;$('#rateStatus').textContent=country.value==='AR'?'Tasa ARS de referencia: 1 USDT = 1.740 ARS':(rateCode&&liveRates[rateCode]?'Referencia Binance P2P activa':'Consultando tasa Binance P2P…');grid.innerHTML=g.items.map((p,i)=>{const local=country.value==='AR'?`$${arsValue(p[2]).toLocaleString('es-AR')} ARS`:rateCode?localEquivalent(p[1],rateCode):null;return `<article class="product"><div><div class="product-name">${p[0]}</div><div class="product-type">${p[3]||g.name}</div></div><div class="product-bottom"><div class="price">${p[1]} USDT<small>${local|| (country.value==='AR'?'':'Equivalente local no disponible')}</small></div><button class="add" data-i="${i}">Comprar</button></div></article>`}).join('');grid.querySelectorAll('.add').forEach(b=>b.onclick=()=>{cart.push({game:g.name,item:g.items[+b.dataset.i],usd:g.items[+b.dataset.i][1],ars:g.items[+b.dataset.i][2]});renderCart();openCart()})}
+function openCart(){$('#drawer').classList.add('open');$('#backdrop').classList.add('open')}function closeCart(){$('#drawer').classList.remove('open');$('#backdrop').classList.remove('open')}
+function renderCart(){ $('#cartCount').textContent=cart.length;$('#cartItems').innerHTML=cart.length?cart.map((x,i)=>{const local=country.value==='AR'?'$'+arsValue(x.ars).toLocaleString('es-AR')+' ARS':country.value==='VE'?localEquivalent(x.usd,'VES'):localEquivalent(x.usd,'COP');return `<div class="cart-line"><span>${x.game} · ${x.item[0]}<small class="cart-local">${x.usd} USDT${local?' · '+local:''}</small></span><b>${country.value==='AR'?'$'+arsValue(x.ars).toLocaleString('es-AR')+' ARS':x.usd+' USDT'}</b><button data-remove="${i}">Quitar</button></div>`}).join(''):'<p class="empty">Todavía no agregaste productos.</p>';$('#cartItems').querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{cart.splice(+b.dataset.remove,1);renderCart()});let total=cart.reduce((s,x)=>s+(country.value==='AR'?arsValue(x.ars):Number(x.usd)),0);const totalUsd=cart.reduce((s,x)=>s+Number(x.usd),0);const localTotal=country.value==='VE'?localEquivalent(totalUsd,'VES'):country.value==='CO'?localEquivalent(totalUsd,'COP'):null;$('#total').textContent='Total: '+(country.value==='AR'?'$'+total.toLocaleString('es-AR')+' ARS':totalUsd.toFixed(2)+' USDT'+(localTotal?' · '+localTotal:''));$('#checkoutCountry').value=country.value;$('#payment').innerHTML=country.value==='AR'?'<option>Binance</option><option>Mercado Pago (transferencia manual)</option>':'<option>Binance</option>';playerFields()}
+function playerFields(){let ids=cart.some(x=>x.game==='Mobile Legends');$('#playerFields').innerHTML=ids?'<label class="field">Player ID<input id="playerId" placeholder="Tu Player ID"></label><label class="field">Zone ID<input id="zoneId" placeholder="Tu Zone ID"></label>':''}
+$('#cartOpen').onclick=openCart;$('#cartClose').onclick=closeCart;$('#backdrop').onclick=closeCart;country.onchange=()=>{if(!catalogView.hidden)renderProducts();renderCart()};$('#checkoutCountry').onchange=()=>{country.value=$('#checkoutCountry').value;if(!catalogView.hidden)renderProducts();renderCart()};$('#payment').onchange=()=>{};
+$('#copyOrder').onclick=async()=>{if(!cart.length){alert('Agrega al menos un producto.');return}let lines=cart.map(x=>{const local=country.value==='AR'?'$'+x.ars+' ARS':country.value==='VE'?localEquivalent(x.usd,'VES'):localEquivalent(x.usd,'COP');return `${x.game} - ${x.item[0]} - ${x.usd} USDT${local?' / '+local:''}`}).join('\n');let extra='';if(cart.some(x=>x.game==='Mobile Legends'))extra=`\nPlayer ID: ${$('#playerId')?.value||'PENDIENTE'}\nZone ID: ${$('#zoneId')?.value||'PENDIENTE'}`;let msg=`PEDIDO LUXZ GLOBAL CENTER\nPaís: ${country.options[country.selectedIndex].text}\n${lines}${extra}\nMétodo elegido: ${$('#payment').value}\n\nPendiente de confirmación de pago e instrucciones oficiales.`;try{await navigator.clipboard.writeText(msg);alert('Resumen copiado. Recuerda: todavía no es un pago ni una recarga.')}catch(e){alert(msg)}};
+$('#backGames').onclick=showGames;$('#gameSearch').oninput=e=>renderGames(e.target.value);$('#gameSearchButton').onclick=()=>{renderGames($('#gameSearch').value);gallery.scrollIntoView({behavior:'smooth',block:'nearest'})};$('#gameSearch').onkeydown=e=>{if(e.key==='Enter')$('#gameSearchButton').click()};renderGames();renderCart();refreshRates();

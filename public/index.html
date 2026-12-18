@@ -1,86 +1,33 @@
 <!doctype html>
 <html lang="es">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#090d18">
-  <meta name="description" content="LUXZ GLOBAL CENTER: catálogo de recargas digitales para tus juegos favoritos.">
-  <title>LUXZ GLOBAL CENTER | Catálogo de recargas</title>
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/styles.css">
-  <script src="/catalog.js" defer></script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090b18"><meta name="description" content="LUXZ GLOBAL CENTER — recargas digitales de tus juegos favoritos.">
+<title>LUXZ GLOBAL CENTER</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <div class="snow snow-one" aria-hidden="true">✦　❄　✧　　 ❄　✦</div>
-  <div class="snow snow-two" aria-hidden="true">❄　　 ✧　❄　　✦</div>
-  <header class="top">
-    <a class="brand" href="/" aria-label="LUXZ GLOBAL CENTER">
-      <span class="brand-mark">LGC</span>
-      <span><strong>LUXZ GLOBAL</strong><small>CENTER</small></span>
-    </a>
-    <span class="status"><i></i> CATÁLOGO DIGITAL</span>
-  </header>
+<div class="snow" aria-hidden="true"></div>
+<header class="topbar"><a class="brand" href="#inicio"><span class="brand-mark">LGC</span><span><b>LUXZ GLOBAL</b><small>CENTER</small></span></a><nav><a href="#juegos">Juegos</a><a href="#como-comprar">Cómo comprar</a></nav><button class="account-btn" id="accountOpen">Mi cuenta</button><button class="cart-btn" id="cartOpen">Carrito <span id="cartCount">0</span></button></header>
+<main id="inicio">
+<section class="hero"><div class="hero-copy"><div class="eyebrow">✦ TU CENTRO DE RECARGAS ✦</div><h1>RECARGA TU JUEGO FAVORITO</h1><p>Elige tu país y tu juego favorito, y selecciona el paquete que quieras. Tenemos precios en USDT y al cambio en tu moneda.</p><a class="primary-btn" href="#juegos">Explorar catálogo <span>→</span></a><div class="hero-note">❄ Edición especial · Temporada festiva ❄</div></div><div class="hero-art"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="hero-symbol">✦</div><div class="hero-card"><span>LUXZ</span><b>GLOBAL</b><strong>CENTER</strong><small>GAME TOP UPS</small></div><span class="spark s1">✧</span><span class="spark s2">✦</span><span class="spark s3">❄</span></div></section>
+<section class="trust-strip"><div>⚡ Entrega según disponibilidad</div><div>🔒 Compra guiada</div><div>💎 Programa de Luxz Gemas</div></section>
+<section class="catalog" id="juegos"><div class="section-head"><div><div class="eyebrow">CATÁLOGO LGC</div><h2>Elige tu juego</h2><p>Busca tu juego y toca su imagen para ver las recargas.</p></div><label class="country-label">Tu país<select id="country"><option value="AR">🇦🇷 Argentina</option><option value="VE">🇻🇪 Venezuela</option><option value="CO">🇨🇴 Colombia</option></select></label></div><div class="game-search"><input id="gameSearch" type="search" placeholder="Buscar un juego" aria-label="Buscar un juego"><button id="gameSearchButton" type="button">BUSCAR</button></div><div class="game-gallery" id="gameGallery"></div><div class="game-catalog-view" id="gameCatalogView" hidden><button class="back-games" id="backGames">← Todos los juegos</button><div class="products-head"><div class="selected-game-title"><img id="selectedGameLogo" src="" alt=""><div><h3 id="gameTitle">Free Fire</h3><p id="gameSubtitle">Paquetes disponibles</p></div></div><div class="currency-info"><span class="currency-note" id="currencyNote">Precios en USDT y ARS</span><small id="rateStatus" class="rate-status">Consultando tasa…</small></div></div><div class="product-grid" id="productGrid"></div></div></section>
+<section class="how" id="como-comprar"><div class="eyebrow">COMPRA FÁCIL</div><h2>¿Cómo comprar?</h2><div class="steps"><article><i>01</i><b>Elige tu juego</b><p>Selecciona el paquete que quieres recargar.</p></article><article><i>02</i><b>Completa tus datos</b><p>Indica tu ID de jugador cuando corresponda.</p></article><article><i>03</i><b>Confirma tu pedido</b><p>Revisa el resumen y sigue las instrucciones de pago.</p></article></div><p class="notice">Los pagos y las recargas automáticas todavía están en preparación. No realices pagos hasta recibir las instrucciones oficiales de LGC.</p></section>
+</main>
 
-  <main>
-    <section class="hero">
-      <p class="eyebrow">✦ TEMPORADA DE RECARGAS ✦</p>
-      <h1>Tu juego.<br><span>Tu próxima recarga.</span></h1>
-      <p class="intro">Elegí tu país, buscá tu juego y seleccioná el paquete. Tenemos precios en USDT y, para Argentina, también en pesos argentinos.</p>
-      <div class="hero-tags"><span>✦ Atención por WhatsApp</span><span>❄ Precios claros</span><span>✧ Varios juegos</span></div>
-    </section>
-
-    <section class="catalog-section" aria-labelledby="catalog-title">
-      <div class="section-heading">
-        <div><p class="eyebrow">CATÁLOGO LGC</p><h2 id="catalog-title">Elegí tu recarga</h2></div>
-        <span class="live-pill"><i></i> Precios publicados</span>
-      </div>
-      <div class="filters panel">
-        <div class="filter-field">
-          <label for="country">Tu país</label>
-          <select id="country">
-            <option value="Argentina">🇦🇷 Argentina</option>
-            <option value="Venezuela">🇻🇪 Venezuela</option>
-            <option value="Colombia">🇨🇴 Colombia</option>
-          </select>
-        </div>
-        <div class="filter-field">
-          <label for="game">Juego</label>
-          <select id="game">
-            <option value="Todos">Todos los juegos</option>
-            <option value="Free Fire">Free Fire</option>
-            <option value="Roblox">Roblox</option>
-            <option value="Blood Strike">Blood Strike</option>
-            <option value="PUBG Mobile">PUBG Mobile</option>
-            <option value="Mobile Legends Global">Mobile Legends Global</option>
-            <option value="Delta Force Global">Delta Force Global</option>
-          </select>
-        </div>
-        <p class="currency-note" id="currency-note">Argentina: se muestran los precios en USDT y ARS.</p>
-      </div>
-
-      <div id="catalog" class="catalog" aria-live="polite"></div>
-      <div class="empty-state" id="empty-state" hidden>No hay productos para mostrar.</div>
-    </section>
-
-    <section class="howto">
-      <div class="howto-icon">❄</div>
-      <div><h2>¿Cómo comprar?</h2><p>1. Elegí tu paquete. 2. Tocá “Pedir por WhatsApp”. 3. Te confirmamos los datos y el método de pago disponible para tu país.</p></div>
-    </section>
-
-    <section class="payment-info">
-      <h2>Métodos de pago</h2>
-      <div class="payment-grid">
-        <article><span class="payment-country">🇦🇷 ARGENTINA</span><strong>Binance · Mercado Pago</strong><p>Mercado Pago se coordina por transferencia manual. El comprobante se revisa antes de confirmar el pedido.</p></article>
-        <article><span class="payment-country">🇻🇪 VENEZUELA</span><strong>Binance</strong><p>Los pedidos se coordinan en USDT por WhatsApp.</p></article>
-        <article><span class="payment-country">🇨🇴 COLOMBIA</span><strong>Binance</strong><p>Los pedidos se coordinan en USDT por WhatsApp.</p></article>
-      </div>
-    </section>
-  </main>
-
-  <footer>
-    <div class="footer-brand"><span class="brand-mark">LGC</span><strong>LUXZ GLOBAL CENTER</strong></div>
-    <p>Los pedidos se confirman por WhatsApp. La disponibilidad se verifica antes del pago.</p>
-    <small>© <span id="year"></span> LUXZ GLOBAL CENTER</small>
-  </footer>
-</body>
-</html>
+<div class="account-backdrop" id="accountBackdrop" hidden></div>
+<section class="account-panel" id="accountPanel" aria-label="Mi cuenta" hidden>
+ <div class="account-head"><div><div class="eyebrow">LUXZ GLOBAL CENTER</div><h2>Mi cuenta</h2></div><button id="accountClose" aria-label="Cerrar">✕</button></div>
+ <div id="accountAuth" class="account-auth"><p>Inicia sesión o crea tu cuenta para consultar tus pedidos y Luxz Gemas.</p><label>Correo electrónico<input id="authEmail" type="email" autocomplete="email" placeholder="tu@correo.com"></label><label>Contraseña<input id="authPassword" type="password" autocomplete="current-password" placeholder="Mínimo 8 caracteres"></label><label id="signupNameWrap" hidden>Nombre de usuario<input id="authUsername" type="text" autocomplete="nickname" maxlength="24" placeholder="Tu nombre de usuario"></label><div class="account-actions"><button class="primary-btn" id="loginButton">Iniciar sesión</button><button class="secondary-btn" id="signupButton">Crear cuenta</button></div><p class="account-status" id="authStatus" role="status"></p></div>
+ <div id="accountContent" hidden>
+  <div class="account-welcome"><span>Sesión iniciada</span><b id="accountUserLabel"></b><button id="logoutButton" class="text-btn">Cerrar sesión</button></div>
+  <div class="account-tabs" role="tablist"><button data-tab="orders" class="active">Pedidos</button><button data-tab="notices">Avisos</button><button data-tab="gems">Luxz Gemas</button><button data-tab="settings">Configuración</button></div>
+  <div class="account-section" id="tab-orders"><h3>Mis pedidos</h3><div id="ordersList" class="account-list"><p>Cargando pedidos…</p></div></div>
+  <div class="account-section" id="tab-notices" hidden><h3>Avisos</h3><div id="noticesList" class="account-list"><p>No tienes avisos nuevos.</p></div></div>
+  <div class="account-section" id="tab-gems" hidden><h3>Mis Luxz Gemas</h3><div class="gem-balance"><span>Saldo disponible</span><strong id="gemBalance">—</strong></div><p>Las gemas se acreditan después de verificar el pago y completar la recarga.</p><h4>Misiones de Luxz Gemas</h4><div id="missionsList" class="account-list"><p>Cargando misiones…</p></div><h4>Historial de gemas</h4><div id="gemsHistory" class="account-list"><p>Sin movimientos todavía.</p></div></div>
+  <div class="account-section" id="tab-settings" hidden><h3>Configuración</h3><label>Nombre de usuario<input id="profileUsername" maxlength="24" placeholder="Nombre de usuario"></label><button id="saveProfileButton" class="primary-btn">Guardar nombre</button><div class="settings-divider"></div><label>Nuevo correo electrónico<input id="newEmail" type="email" placeholder="Nuevo correo"></label><button id="changeEmailButton" class="secondary-btn">Actualizar correo</button><div class="settings-divider"></div><label>Nueva contraseña<input id="newPassword" type="password" minlength="8" placeholder="Mínimo 8 caracteres"></label><button id="changePasswordButton" class="secondary-btn">Actualizar contraseña</button><p class="account-status" id="settingsStatus" role="status"></p></div>
+ </div>
+</section>
+<footer><div class="brand"><span class="brand-mark">LGC</span><span><b>LUXZ GLOBAL</b><small>CENTER</small></span></div><p>© 2026 LUXZ GLOBAL CENTER · Todos los derechos reservados.</p><small>Los nombres de juegos pertenecen a sus respectivos titulares.</small></footer>
+<div class="drawer-backdrop" id="backdrop"></div><aside class="drawer" id="drawer" aria-label="Carrito"><div class="drawer-head"><h2>Tu pedido</h2><button id="cartClose" aria-label="Cerrar">✕</button></div><div id="cartItems" class="cart-items"><p class="empty">Todavía no agregaste productos.</p></div><div class="checkout"><label>Tu país<select id="checkoutCountry"><option value="AR">Argentina</option><option value="VE">Venezuela</option><option value="CO">Colombia</option></select></label><div id="playerFields"></div><label>Método de pago<select id="payment"><option value="Binance">Binance</option><option value="Mercado Pago (transferencia manual)">Mercado Pago (transferencia manual)</option></select></label><div class="total" id="total">Total: —</div><button class="primary-btn full" id="copyOrder">Copiar resumen del pedido</button><p class="smallprint">Este catálogo es una vista previa. Copiar el pedido no procesa pagos ni envía una recarga.</p></div></aside>
+<script src="/catalog.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="/account.js"></script></body></html>
