@@ -1,45 +1,86 @@
 <!doctype html>
 <html lang="es">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>LUXZ GLOBAL CENTER | Recargas digitales</title>
-<meta name="description" content="Tienda de recargas digitales LUXZ GLOBAL CENTER. Argentina, Venezuela y Colombia.">
-<meta name="theme-color" content="#090b18"><link rel="stylesheet" href="/styles.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090d18">
+  <meta name="description" content="LUXZ GLOBAL CENTER: catálogo de recargas digitales para tus juegos favoritos.">
+  <title>LUXZ GLOBAL CENTER | Catálogo de recargas</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/catalog.js" defer></script>
 </head>
 <body>
-<header class="top"><a class="logo" href="#inicio"><span class="mark">LGC</span><span><b>LUXZ GLOBAL CENTER</b><small>RECARGAS DIGITALES</small></span></a><a class="toplink" href="#ayuda">Atención</a></header>
-<main id="inicio">
-<section class="hero"><div class="eyebrow">TU TIENDA DIGITAL</div><h1>Recargá. Jugá.<br><span>Disfrutá.</span></h1><p>Elegí tu país y consultá las opciones disponibles para tus juegos favoritos.</p><div class="flags"><span>🇦🇷 Argentina</span><span>🇻🇪 Venezuela</span><span>🇨🇴 Colombia</span></div></section>
-<section class="panel"><div class="heading"><small>PASO 1</small><h2>Elegí tu país</h2><p>Los precios y medios de pago dependen del país seleccionado.</p></div>
-<div class="countries" role="group" aria-label="Seleccionar país">
-<button class="country selected" data-country="Argentina" data-flag="🇦🇷" aria-pressed="true"><span>🇦🇷</span><b>Argentina</b><small>ARS</small></button>
-<button class="country" data-country="Venezuela" data-flag="🇻🇪" aria-pressed="false"><span>🇻🇪</span><b>Venezuela</b><small>Consultar moneda</small></button>
-<button class="country" data-country="Colombia" data-flag="🇨🇴" aria-pressed="false"><span>🇨🇴</span><b>Colombia</b><small>COP</small></button>
-</div>
-<div class="heading second"><small>PASO 2</small><h2>Elegí tu juego</h2></div>
-<div class="games">
-<button class="game" data-game="Free Fire"><span class="gameicon fire">FF</span><span><b>Free Fire</b><small>Diamantes y pases</small></span><i>›</i></button>
-<button class="game" data-game="Roblox"><span class="gameicon roblox">R</span><span><b>Roblox</b><small>Robux</small></span><i>›</i></button>
-<button class="game" data-game="Mobile Legends"><span class="gameicon ml">ML</span><span><b>Mobile Legends</b><small>Diamantes</small></span><i>›</i></button>
-<button class="game" data-game="PUBG Mobile"><span class="gameicon pubg">P</span><span><b>PUBG Mobile</b><small>UC</small></span><i>›</i></button>
-<button class="game" data-game="Blood Strike"><span class="gameicon blood">BS</span><span><b>Blood Strike</b><small>Oro y paquetes</small></span><i>›</i></button>
-<button class="game" data-game="Delta Force"><span class="gameicon delta">DF</span><span><b>Delta Force</b><small>Contenido del juego</small></span><i>›</i></button>
-</div>
-<div class="selection" id="selection" aria-live="polite"><b>Tu selección</b><p>🇦🇷 Argentina · Elegí un juego para continuar.</p></div>
-<a class="whatsapp" id="order" href="https://wa.me/5491171432836" target="_blank" rel="noopener">Consultar disponibilidad por WhatsApp <span>↗</span></a>
-<p class="note">Los precios, el stock y los medios de pago se confirman antes de realizar cualquier pago. No envíes dinero hasta recibir los datos oficiales de tu pedido.</p>
-</section>
-<section class="how" id="ayuda"><small>COMPRA ASISTIDA</small><h2>¿Cómo funciona?</h2><div class="steps"><article><b>01</b><h3>Elegí</h3><p>Seleccioná país y juego.</p></article><article><b>02</b><h3>Consultá</h3><p>Confirmamos paquete, precio y disponibilidad.</p></article><article><b>03</b><h3>Pagá</h3><p>Usá únicamente el medio de pago confirmado para tu pedido.</p></article><article><b>04</b><h3>Recibí</h3><p>Coordinamos la entrega y te informamos el estado.</p></article></div></section>
-</main>
-<footer><b>LUXZ GLOBAL CENTER</b><p>Tienda independiente de productos digitales. Las marcas y juegos pertenecen a sus respectivos titulares.</p></footer>
-<script>
-(function(){
- const countries=[...document.querySelectorAll('.country')], games=[...document.querySelectorAll('.game')];
- let country='Argentina', flag='🇦🇷', game='';
- const selection=document.getElementById('selection'), order=document.getElementById('order');
- function update(){const chosen=game?`${flag} ${country} · ${game}`:`${flag} ${country} · Elegí un juego para continuar.`;selection.querySelector('p').textContent=chosen;const msg=game?`Hola LUXZ GLOBAL CENTER. Quiero consultar una recarga. País: ${country}. Juego: ${game}. ¿Qué paquetes, precios y medios de pago tienen disponibles?`:`Hola LUXZ GLOBAL CENTER. Quiero consultar las recargas disponibles para ${country}.`;order.href='https://wa.me/5491171432836?text='+encodeURIComponent(msg);}
- countries.forEach(btn=>btn.addEventListener('click',()=>{country=btn.dataset.country;flag=btn.dataset.flag;countries.forEach(b=>{b.classList.toggle('selected',b===btn);b.setAttribute('aria-pressed',String(b===btn));});update();}));
- games.forEach(btn=>btn.addEventListener('click',()=>{game=btn.dataset.game;games.forEach(b=>b.classList.toggle('active',b===btn));update();}));update();
-})();
-</script>
-</body></html>
+  <div class="snow snow-one" aria-hidden="true">✦　❄　✧　　 ❄　✦</div>
+  <div class="snow snow-two" aria-hidden="true">❄　　 ✧　❄　　✦</div>
+  <header class="top">
+    <a class="brand" href="/" aria-label="LUXZ GLOBAL CENTER">
+      <span class="brand-mark">LGC</span>
+      <span><strong>LUXZ GLOBAL</strong><small>CENTER</small></span>
+    </a>
+    <span class="status"><i></i> CATÁLOGO DIGITAL</span>
+  </header>
+
+  <main>
+    <section class="hero">
+      <p class="eyebrow">✦ TEMPORADA DE RECARGAS ✦</p>
+      <h1>Tu juego.<br><span>Tu próxima recarga.</span></h1>
+      <p class="intro">Elegí tu país, buscá tu juego y seleccioná el paquete. Tenemos precios en USDT y, para Argentina, también en pesos argentinos.</p>
+      <div class="hero-tags"><span>✦ Atención por WhatsApp</span><span>❄ Precios claros</span><span>✧ Varios juegos</span></div>
+    </section>
+
+    <section class="catalog-section" aria-labelledby="catalog-title">
+      <div class="section-heading">
+        <div><p class="eyebrow">CATÁLOGO LGC</p><h2 id="catalog-title">Elegí tu recarga</h2></div>
+        <span class="live-pill"><i></i> Precios publicados</span>
+      </div>
+      <div class="filters panel">
+        <div class="filter-field">
+          <label for="country">Tu país</label>
+          <select id="country">
+            <option value="Argentina">🇦🇷 Argentina</option>
+            <option value="Venezuela">🇻🇪 Venezuela</option>
+            <option value="Colombia">🇨🇴 Colombia</option>
+          </select>
+        </div>
+        <div class="filter-field">
+          <label for="game">Juego</label>
+          <select id="game">
+            <option value="Todos">Todos los juegos</option>
+            <option value="Free Fire">Free Fire</option>
+            <option value="Roblox">Roblox</option>
+            <option value="Blood Strike">Blood Strike</option>
+            <option value="PUBG Mobile">PUBG Mobile</option>
+            <option value="Mobile Legends Global">Mobile Legends Global</option>
+            <option value="Delta Force Global">Delta Force Global</option>
+          </select>
+        </div>
+        <p class="currency-note" id="currency-note">Argentina: se muestran los precios en USDT y ARS.</p>
+      </div>
+
+      <div id="catalog" class="catalog" aria-live="polite"></div>
+      <div class="empty-state" id="empty-state" hidden>No hay productos para mostrar.</div>
+    </section>
+
+    <section class="howto">
+      <div class="howto-icon">❄</div>
+      <div><h2>¿Cómo comprar?</h2><p>1. Elegí tu paquete. 2. Tocá “Pedir por WhatsApp”. 3. Te confirmamos los datos y el método de pago disponible para tu país.</p></div>
+    </section>
+
+    <section class="payment-info">
+      <h2>Métodos de pago</h2>
+      <div class="payment-grid">
+        <article><span class="payment-country">🇦🇷 ARGENTINA</span><strong>Binance · Mercado Pago</strong><p>Mercado Pago se coordina por transferencia manual. El comprobante se revisa antes de confirmar el pedido.</p></article>
+        <article><span class="payment-country">🇻🇪 VENEZUELA</span><strong>Binance</strong><p>Los pedidos se coordinan en USDT por WhatsApp.</p></article>
+        <article><span class="payment-country">🇨🇴 COLOMBIA</span><strong>Binance</strong><p>Los pedidos se coordinan en USDT por WhatsApp.</p></article>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-brand"><span class="brand-mark">LGC</span><strong>LUXZ GLOBAL CENTER</strong></div>
+    <p>Los pedidos se confirman por WhatsApp. La disponibilidad se verifica antes del pago.</p>
+    <small>© <span id="year"></span> LUXZ GLOBAL CENTER</small>
+  </footer>
+</body>
+</html>
