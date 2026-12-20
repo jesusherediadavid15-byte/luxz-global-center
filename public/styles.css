@@ -29,6 +29,16 @@
 @media(max-width:700px){#productGrid>.catalog-group>.product-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;}}
 
 .wallet-code-box{display:grid;gap:8px;background:#102d43;border:1px solid #63b9df;border-radius:12px;padding:15px;color:#eaf8ff}.wallet-code-box span,.wallet-code-box small{font-size:12px;color:#b8d9eb}.wallet-code-box strong{font:700 25px Orbitron,monospace;letter-spacing:2px;color:#8fe3ff}.wallet-code-box p{font-size:12px;line-height:1.5;margin:0;color:#d7eaf5}
+.binance-pay-card{display:grid;gap:10px;background:#0c2235;border:1px solid #4ca3cf;border-radius:12px;padding:12px;color:#eaf8ff}
+.binance-qr-frame{display:grid;place-items:center;background:#091826;border:1px dashed rgba(143,227,255,.35);border-radius:10px;padding:10px;min-height:92px;text-align:center}
+.binance-qr-img{width:160px;height:160px;object-fit:contain;border-radius:8px;background:#fff;padding:6px}
+.binance-qr-fallback{margin:0;font-size:12px;line-height:1.5;color:#b8d9eb}
+.binance-qr-fallback code{color:#8fe3ff;font-size:11px;overflow-wrap:anywhere}
+.binance-id-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.binance-id-row small{display:block;font-size:11px;color:#b8d9eb}
+.binance-id-row b{font:700 18px Orbitron,monospace;letter-spacing:1px;color:#f5d77b}
+.binance-pay-note{margin:0;font-size:12px;line-height:1.5;color:#d7eaf5}
+.binance-pay-card[hidden],.binance-qr-img[hidden],.binance-qr-fallback[hidden]{display:none!important}
 
 
 /* LGC catálogo legible: tarjetas grandes y lectura vertical en móvil */
@@ -136,4 +146,109 @@ h1,h2,h3{ text-wrap:balance}
  html{scroll-behavior:auto}
  .snow{display:none}
  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}
+}
+
+/* Botón y tema claro (Navidad Nevada · modo día) */
+.theme-btn{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:var(--text);border-radius:999px;font-size:18px;line-height:1;cursor:pointer;flex:0 0 auto}
+.theme-btn:hover{background-color:#22415a;border-color:#8bd7ff}
+@media(max-width:700px){.topbar .theme-btn{min-width:44px;min-height:44px;width:44px;height:44px}}
+
+html[data-theme="light"]{--bg:#eef5fb;--panel:#ffffff;--panel2:#e3eef7;--line:#b7cede;--text:#0c2233;--muted:#466277;--blue:#0b6ea3;--purple:#15587c;--cyan:#0a638f}
+html[data-theme="light"] body{color-scheme:light;background:radial-gradient(ellipse at 10% 8%,#cfe8f8 0,transparent 38%),radial-gradient(ellipse at 92% 16%,#d5efe6 0,transparent 32%),linear-gradient(180deg,#eef5fb 0%,#e5eff7 55%,#eef5fb 100%);color:var(--text)}
+html[data-theme="light"] .snow{opacity:.14;filter:invert(.35)}
+html[data-theme="light"] .topbar{background:linear-gradient(90deg,#f7fbfff2,#e9f3faf2,#f7fbfff2);border-bottom-color:#b7cede;box-shadow:0 3px 18px rgba(12,34,51,.08)}
+html[data-theme="light"] .topbar:after{color:#1b6d96;text-shadow:none;opacity:.65}
+html[data-theme="light"] .topbar nav a:hover{color:var(--text)}
+html[data-theme="light"] .brand-mark{background:linear-gradient(135deg,#0f6a99,#1f8d88);color:#fff;box-shadow:0 4px 16px rgba(15,106,153,.28)}
+html[data-theme="light"] .account-btn,
+html[data-theme="light"] .cart-btn,
+html[data-theme="light"] .secondary-btn,
+html[data-theme="light"] .theme-btn,
+html[data-theme="light"] .back-games{background:#ffffff;color:var(--text);border-color:#9cbdd4}
+html[data-theme="light"] .cart-btn span{background:#0f6a99;color:#fff}
+html[data-theme="light"] .account-btn:hover,
+html[data-theme="light"] .cart-btn:hover,
+html[data-theme="light"] .secondary-btn:hover,
+html[data-theme="light"] .theme-btn:hover,
+html[data-theme="light"] .back-games:hover{background:#e2f0fa;border-color:#0b6ea3}
+html[data-theme="light"] .hero .eyebrow,
+html[data-theme="light"] .section-head .eyebrow{color:#0b6ea3}
+html[data-theme="light"] .hero-note{color:#0f567a;text-shadow:none}
+html[data-theme="light"] .hero-card{border-color:#8dbcd8;background:linear-gradient(145deg,#ffffff,#e1effa);box-shadow:0 18px 46px rgba(12,34,51,.14);color:var(--text)}
+html[data-theme="light"] .hero-card strong{color:#0b6ea3}
+html[data-theme="light"] .orbit{border-color:#0b6ea344}
+html[data-theme="light"] .hero-symbol{color:#0b6ea318}
+html[data-theme="light"] .spark{color:#15709e;text-shadow:none}
+html[data-theme="light"] .trust-strip{background:linear-gradient(90deg,#e0eef8,#d9f0ea,#e0eef8);border-color:#bdd5e5;color:#14384e}
+html[data-theme="light"] select,
+html[data-theme="light"] .game-search input,
+html[data-theme="light"] .field input,
+html[data-theme="light"] .account-panel input,
+html[data-theme="light"] .order-fallback{background:#fff;color:var(--text);border-color:#9cbdd4}
+html[data-theme="light"] .game-image{background:linear-gradient(145deg,#ffffff,#dfeef9);border-color:#b7cede}
+html[data-theme="light"] .selected-game-title img{background:#fff;border-color:#b7cede}
+html[data-theme="light"] .catalog-group-title{color:#0b3149;border-color:#92bed8;background:linear-gradient(100deg,#dbeefa,#e2f4ee);box-shadow:none}
+html[data-theme="light"] .product,
+html[data-theme="light"] .steps article{background:#fff;border-color:#bdd5e5;box-shadow:0 6px 20px rgba(12,34,51,.05)}
+html[data-theme="light"] .product:hover{border-color:#0b6ea3;box-shadow:0 10px 26px rgba(12,34,51,.11)}
+html[data-theme="light"] .price{color:#0c2233}
+html[data-theme="light"] .price small,
+html[data-theme="light"] .currency-note,
+html[data-theme="light"] .cart-local{color:#0b6ea3}
+html[data-theme="light"] .how{background:linear-gradient(180deg,#e5f0f8,#eef5fb);border-top-color:#b7cede}
+html[data-theme="light"] .steps i,
+html[data-theme="light"] .step-number{color:#0b6ea3}
+html[data-theme="light"] .notice{background:#fff4db;border-left-color:#c68a1a;color:#4a3509}
+html[data-theme="light"] .level-warning,
+html[data-theme="light"] .roblox-warning{background:#e4f3fc;border-color:#8cbdd9;color:#0e334a}
+html[data-theme="light"] .roblox-warning p{color:#2f556e}
+html[data-theme="light"] footer{border-top-color:#b7cede;color:#3d586c}
+html[data-theme="light"] .legal-disclaimer{color:#4d687b}
+html[data-theme="light"] .drawer-backdrop,
+html[data-theme="light"] .account-backdrop{background:rgba(12,34,51,.42)}
+html[data-theme="light"] .drawer,
+html[data-theme="light"] .account-panel{background:#f5f9fd;color:var(--text);border-left-color:#b7cede;box-shadow:-18px 0 48px rgba(12,34,51,.16)}
+html[data-theme="light"] .drawer-head button,
+html[data-theme="light"] .account-head>button{color:var(--text)}
+html[data-theme="light"] .drawer-head button:hover,
+html[data-theme="light"] .account-head>button:hover,
+html[data-theme="light"] .cart-line button:hover,
+html[data-theme="light"] .text-btn:hover{color:var(--text);background-color:#0b6ea318}
+html[data-theme="light"] .account-panel label{color:#355066}
+html[data-theme="light"] .account-welcome,
+html[data-theme="light"] .account-list p,
+html[data-theme="light"] .account-row,
+html[data-theme="light"] .wallet-instructions{background:#fff;border-color:#b7cede;color:var(--text)}
+html[data-theme="light"] .account-welcome span,
+html[data-theme="light"] .account-row small{color:#466277}
+html[data-theme="light"] .account-tabs button{background:#e8f1f8;border-color:#b7cede;color:#173950}
+html[data-theme="light"] .account-tabs button[aria-selected="true"],
+html[data-theme="light"] .account-tabs button.active{background:#0b6ea3;border-color:#0b6ea3;color:#fff}
+html[data-theme="light"] .account-status{color:#0f6f4c}
+html[data-theme="light"] .wallet-balance{background:linear-gradient(135deg,#e2f2fc,#e0f4ee);border-color:#8cbdd9}
+html[data-theme="light"] .wallet-balance span{color:#355066}
+html[data-theme="light"] .wallet-balance strong{color:#0b6e4f}
+html[data-theme="light"] .gem-balance{background:linear-gradient(135deg,#ece8fb,#dfeffa);border-color:#9bb5db}
+html[data-theme="light"] .gem-balance strong{color:#8c6200}
+html[data-theme="light"] .wallet-code-box{background:#e6f4fc;border-color:#5fa8cf;color:#0d3147}
+html[data-theme="light"] .wallet-code-box span,
+html[data-theme="light"] .wallet-code-box small,
+html[data-theme="light"] .wallet-code-box p{color:#2a516a}
+html[data-theme="light"] .wallet-code-box strong{color:#075c8a}
+html[data-theme="light"] .binance-pay-card{background:#fff;border-color:#6aaed2;color:var(--text)}
+html[data-theme="light"] .binance-qr-frame{background:#f1f7fc;border-color:#8abdd9}
+html[data-theme="light"] .binance-qr-fallback,
+html[data-theme="light"] .binance-id-row small,
+html[data-theme="light"] .binance-pay-note{color:#37546b}
+html[data-theme="light"] .binance-qr-fallback code{color:#0b6ea3}
+html[data-theme="light"] .binance-id-row b{color:#8a5e00}
+html[data-theme="light"] .checkout-status{color:#8a5000}
+html[data-theme="light"] .field-error{color:#b0213c}
+html[data-theme="light"] .cart-line button{color:#b0213c}
+html[data-theme="light"] .text-btn{color:#0b6ea3}
+html[data-theme="light"] .settings-divider{background:#c5d8e6}
+html[data-theme="light"] :where(a,button,input,select,textarea,[tabindex]):focus-visible{outline-color:#0b6ea3;box-shadow:0 0 0 5px #0b6ea333}
+@media(max-width:700px){
+ html[data-theme="light"] .drawer.open .checkout,
+ html[data-theme="light"] .drawer.open .total{background:#f5f9fd}
 }
