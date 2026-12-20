@@ -1,5 +1,4 @@
 .env
-.env.*
 node_modules/
 dist/
 .vite/
@@ -7,3 +6,6 @@ coverage/
 npm-debug.log*
 .tsupgrader/
 node_modules
+
+# Local Netlify folder
+.netlify

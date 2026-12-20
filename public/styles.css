@@ -78,3 +78,62 @@ body{background:radial-gradient(ellipse at 8% 8%,#16445b88 0,transparent 34%),ra
 .steps i{color:#c7edff}
 footer{border-top-color:#bcecff33}
 @media(max-width:700px){.topbar:after{font-size:10px;letter-spacing:4px;height:16px}.snow{opacity:.58}}
+
+/* Feature-001: accesibilidad, estados claros y carrito móvil */
+html{scroll-padding-top:90px}
+body{color-scheme:dark;overscroll-behavior-x:none}
+.topbar{z-index:10}
+main,footer{position:relative;z-index:1}
+.snow{z-index:0;opacity:.22}
+.skip-link{position:fixed;top:10px;left:10px;z-index:50;padding:12px 16px;border-radius:10px;background:#f4fcff;color:#092033;font-weight:800;transform:translateY(-160%);transition:transform .16s ease}
+.skip-link:focus{transform:translateY(0)}
+main:focus{outline:2px solid #8bd7ff;outline-offset:3px}
+a,button,input,select,textarea,[tabindex]{touch-action:manipulation;-webkit-tap-highlight-color:#8bd7ff55}
+:where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:3px solid #e6f8ff;outline-offset:3px;box-shadow:0 0 0 5px #23789a}
+.game-search input:focus{outline:3px solid #e6f8ff;outline-offset:3px}
+.game-search button,.account-btn,.cart-btn,.primary-btn,.secondary-btn,.add,.back-games,.cart-line button,.drawer-head button,.account-head>button,.text-btn{transition:background-color .16s ease,border-color .16s ease,color .16s ease,box-shadow .16s ease}
+.product{transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+.drawer{transition:transform .25s ease;overscroll-behavior:contain}
+.drawer.open{display:flex;flex-direction:column;overflow:hidden}
+.drawer-head{flex:0 0 auto}
+.cart-items{min-height:0;overscroll-behavior:contain}
+.drawer.open .cart-items{flex:1 1 auto;overflow-y:auto}
+.empty-cart-action{margin-top:12px}
+.checkout-status{margin:0;color:#ffd9a3;font-size:12px;line-height:1.5}
+.checkout-status:empty{display:none}
+.field-error{display:block;color:#ffb6bf;font-size:12px;line-height:1.45}
+[aria-invalid="true"]{border-color:#ff8f9e!important}
+[aria-invalid="true"]:focus-visible{outline-color:#ffd0d5}
+.order-fallback{width:100%;min-height:100px;padding:10px;border:1px solid var(--line);border-radius:9px;background:#071522;color:var(--text);font:inherit;resize:vertical}
+.step-number{font:700 22px Orbitron;color:var(--purple);display:block;margin-bottom:18px}
+.steps h3{font-size:15px;margin:0}
+.account-tabs button[aria-selected="true"]{background:#6554c8;border-color:#8b7af0;color:white}
+.account-tabs button[aria-selected="false"]{background:#171e35}
+.account-panel,.drawer{overscroll-behavior:contain}
+.account-panel input[type="checkbox"]{width:20px;height:20px;accent-color:#70c8e8}
+.account-panel [role="tabpanel"]:focus{outline:2px solid #8bd7ff;outline-offset:4px}
+.catalog-group-title,.game-card-name,.product-name,.account-row,.cart-line{overflow-wrap:anywhere}
+h1,h2,h3{ text-wrap:balance}
+.account-btn:hover,.cart-btn:hover,.secondary-btn:hover,.back-games:hover{background-color:#22415a;border-color:#8bd7ff}
+.drawer-head button:hover,.account-head>button:hover,.cart-line button:hover,.text-btn:hover{color:#e6f8ff;background-color:#ffffff12}
+.game-search button:hover,.primary-btn:hover{filter:brightness(1.12)}
+.game-search button:active,.primary-btn:active,.secondary-btn:active,.add:active{transform:translateY(1px)}
+.primary-btn:disabled,.secondary-btn:disabled,.add:disabled{cursor:not-allowed;opacity:.62;filter:saturate(.6)}
+.account-panel [aria-invalid="true"],.checkout [aria-invalid="true"]{box-shadow:0 0 0 1px #ff8f9e}
+.account-panel .field-error,.checkout .field-error{grid-column:1/-1}
+@media(max-width:700px){
+ .drawer.open{padding: max(14px,env(safe-area-inset-top)) 16px max(14px,env(safe-area-inset-bottom))}
+ .drawer.open .checkout{position:sticky;bottom:0;z-index:2;flex:0 1 auto;max-height:60dvh;overflow-y:auto;overscroll-behavior:contain;padding:12px 0 max(10px,env(safe-area-inset-bottom));background:#0e1224}
+ .drawer.open .total{position:sticky;bottom:54px;z-index:2;margin:0;background:#0e1224}
+ .drawer.open #copyOrder{position:sticky;bottom:0;z-index:3;min-height:46px}
+ .drawer-head button,.account-head>button{min-width:44px;min-height:44px}
+ .topbar .account-btn,.topbar .cart-btn,.game-search button,.back-games{min-height:44px}
+ .drawer.open .checkout select,.drawer.open .checkout input:not([type="checkbox"]){min-height:44px}
+ .drawer.open .checkout button,.drawer.open .cart-line button{min-height:44px}
+ .account-tabs button{min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}
+ .snow{display:none}
+ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}
+}

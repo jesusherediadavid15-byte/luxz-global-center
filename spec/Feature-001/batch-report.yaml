@@ -1,0 +1,206 @@
+batch_id: "B01"
+completed_tasks: ["T-01", "T-02", "T-03", "T-04", "T-05", "T-06", "T-07", "T-08", "T-09"]
+blocked_tasks: []
+files_changed:
+  T-01:
+    - file: "public/index.html"
+      change_type: "modified"
+      description: "Added skip link, semantic headings, image dimensions and accessible labels."
+    - file: "public/styles.css"
+      change_type: "modified"
+      description: "Added focus-visible treatment and focus target styles."
+  T-02:
+    - file: "public/ui-panel.ts"
+      change_type: "created"
+      description: "Shared modal panel behavior: focus trap, Escape, inert background and focus restoration."
+    - file: "public/catalog.ts"
+      change_type: "modified"
+      description: "Connected the cart panel to shared accessible panel behavior."
+    - file: "public/account.ts"
+      change_type: "modified"
+      description: "Connected the account panel to shared accessible panel behavior."
+  T-03:
+    - file: "public/account.ts"
+      change_type: "modified"
+      description: "Added semantic tabs, selected state and arrow/Home/End keyboard navigation."
+    - file: "public/index.html"
+      change_type: "modified"
+      description: "Added tab and tabpanel relationships."
+  T-04:
+    - file: "public/form-feedback.ts"
+      change_type: "created"
+      description: "Added shared inline field error and accessible description behavior."
+    - file: "public/checkout-validation.ts"
+      change_type: "created"
+      description: "Centralized player data requirements, including Delta Force PIN."
+    - file: "public/catalog.ts"
+      change_type: "modified"
+      description: "Replaced alerts with inline validation and clipboard fallback."
+    - file: "public/account.ts"
+      change_type: "modified"
+      description: "Added inline validation for auth, wallet amount and profile settings."
+    - file: "tests/checkout-validation.test.ts"
+      change_type: "created"
+      description: "Covers selected-game fields, Delta Force, Roblox, empty carts and duplicates."
+  T-05:
+    - file: "public/catalog.ts"
+      change_type: "modified"
+      description: "Added image dimensions and generated accessible player data fields."
+    - file: "public/index.html"
+      change_type: "modified"
+      description: "Added status/live regions and named the selected game heading."
+  T-06:
+    - file: "public/styles.css"
+      change_type: "modified"
+      description: "Kept cart total and primary action visible in the mobile drawer."
+    - file: "public/catalog.ts"
+      change_type: "modified"
+      description: "Added empty-cart return action and preserved player field values across rerenders."
+  T-07:
+    - file: "public/styles.css"
+      change_type: "modified"
+      description: "Honored reduced-motion preference and removed continuous snow for that preference."
+    - file: "public/catalog.ts"
+      change_type: "modified"
+      description: "Used non-animated scrolling when reduced motion is requested."
+  T-08:
+    - file: "public/styles.css"
+      change_type: "modified"
+      description: "Refined states, spacing, touch targets and decorative snow intensity."
+    - file: "public/index.html"
+      change_type: "modified"
+      description: "Clarified decorative semantics and hierarchy."
+  T-09:
+    - file: "tests/checkout-validation.test.ts"
+      change_type: "created"
+      description: "Added focused automated coverage."
+    - file: "spec/Feature-001/tasks.md"
+      change_type: "modified"
+      description: "Recorded completed task status and validation evidence."
+    - file: "spec/Feature-001/plan.md"
+      change_type: "modified"
+      description: "Added requirement-to-task mapping and completion status."
+upstream_artifacts_consumed:
+  T-01:
+    - artifact: "spec/Feature-001/spec.md"
+      used_for: "RF-01 and RF-07 navigation and heading requirements"
+  T-02:
+    - artifact: "spec/Feature-001/contract.md"
+      used_for: "Panel lifecycle, focus restoration and no-background-interaction behavior"
+  T-03:
+    - artifact: "spec/Feature-001/spec.md"
+      used_for: "RF-03 tab state and keyboard operation"
+  T-04:
+    - artifact: "spec/Feature-001/spec.md"
+      used_for: "RF-02 field validation and acceptance criteria"
+  T-05:
+    - artifact: "spec/Feature-001/spec.md"
+      used_for: "RF-05 and RF-08 states and image requirements"
+  T-06:
+    - artifact: "spec/Feature-001/spec.md"
+      used_for: "RF-04 mobile cart requirements"
+  T-07:
+    - artifact: "spec/Feature-001/spec.md"
+      used_for: "RF-06 reduced-motion requirement"
+  T-08:
+    - artifact: "spec/Feature-001/plan.md"
+      used_for: "Phase 4 visual polish boundaries"
+  T-09:
+    - artifact: "spec/Feature-001/tasks.md"
+      used_for: "Final validation and task completion tracking"
+evidence_mapping:
+  T-01:
+    - upstream: "spec/Feature-001/spec.md#RF-01"
+      output: "public/index.html and public/styles.css"
+      evidence: "Browser keyboard test focused skip link and moved focus to main."
+  T-02:
+    - upstream: "spec/Feature-001/contract.md#State transitions"
+      output: "public/ui-panel.ts"
+      evidence: "Browser confirmed modal semantics, focus wrapping, Escape close, inert restoration and opener focus."
+  T-03:
+    - upstream: "spec/Feature-001/spec.md#RF-03"
+      output: "public/account.ts and public/index.html"
+      evidence: "Browser confirmed selected tab, visible panel and ArrowRight navigation."
+  T-04:
+    - upstream: "spec/Feature-001/spec.md#AC-05"
+      output: "public/catalog.ts and public/form-feedback.ts"
+      evidence: "Browser confirmed Delta Force PIN error association and first-error focus; clipboard failure fallback tested."
+  T-05:
+    - upstream: "spec/Feature-001/spec.md#RF-08"
+      output: "public/catalog.ts and public/index.html"
+      evidence: "Browser and DOM inspection confirmed named controls and reserved image dimensions."
+  T-06:
+    - upstream: "spec/Feature-001/spec.md#AC-08"
+      output: "public/styles.css and public/catalog.ts"
+      evidence: "Browser at 320px confirmed no horizontal overflow, sticky total/action and return-to-catalog behavior."
+  T-07:
+    - upstream: "spec/Feature-001/spec.md#AC-06"
+      output: "public/styles.css"
+      evidence: "Browser reduced-motion emulation confirmed snow is not rendered."
+  T-08:
+    - upstream: "spec/Feature-001/plan.md#Fase 4"
+      output: "public/styles.css and public/index.html"
+      evidence: "Responsive browser review and accessible state inspection."
+  T-09:
+    - upstream: "spec/Feature-001/tasks.md#T-09"
+      output: "public/** and tests/checkout-validation.test.ts"
+      evidence: "npm test: 8 passed; npm run check passed; npm run smoke passed."
+traceability:
+  - requirement: "RF-01"
+    plan_item: "Fase 1"
+    task: "T-01, T-02, T-03"
+    files: ["public/index.html", "public/styles.css", "public/ui-panel.ts", "public/account.ts"]
+    status: "completed"
+  - requirement: "RF-02"
+    plan_item: "Fase 2"
+    task: "T-04"
+    files: ["public/form-feedback.ts", "public/checkout-validation.ts", "public/catalog.ts", "public/account.ts"]
+    status: "completed"
+  - requirement: "RF-03"
+    plan_item: "Fase 1"
+    task: "T-03"
+    files: ["public/index.html", "public/account.ts"]
+    status: "completed"
+  - requirement: "RF-04"
+    plan_item: "Fase 3"
+    task: "T-06"
+    files: ["public/catalog.ts", "public/styles.css"]
+    status: "completed"
+  - requirement: "RF-05"
+    plan_item: "Fase 4"
+    task: "T-05, T-08"
+    files: ["public/index.html", "public/catalog.ts", "public/styles.css"]
+    status: "completed"
+  - requirement: "RF-06"
+    plan_item: "Fase 4"
+    task: "T-07"
+    files: ["public/catalog.ts", "public/styles.css"]
+    status: "completed"
+  - requirement: "RF-07"
+    plan_item: "Fase 4"
+    task: "T-01, T-08"
+    files: ["public/index.html", "public/styles.css"]
+    status: "completed"
+  - requirement: "RF-08"
+    plan_item: "Fase 4"
+    task: "T-05"
+    files: ["public/index.html", "public/catalog.ts"]
+    status: "completed"
+protocol_violation: false
+errors: []
+warnings:
+  - "Supabase authentication could not be verified against a live backend; local Vite does not proxy Netlify Functions and the UI reported missing local configuration."
+  - "Screen-reader behavior was checked through semantic DOM/accessibility snapshots, not a native screen reader."
+test_results:
+  T-04:
+    command: "npm test"
+    passed: 8
+    failed: 0
+    skipped: 0
+    failures: []
+  T-09:
+    command: "npm test; npm run check; npm run smoke"
+    passed: 8
+    failed: 0
+    skipped: 0
+    failures: []
