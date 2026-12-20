@@ -1,0 +1,33 @@
+{
+  "skills": {
+    "chatbot-builder": {
+      "commit": "f484c8265e70ec910a57342389cca5c5de7d8167",
+      "computedHash": "acc4bd79cea714df95d399c0a193a1a06ebeb7eb2222e266a6e0d88176bb9334",
+      "skillPath": "skills/chatbot-builder/SKILL.md",
+      "source": "membranedev/application-skills",
+      "sourceType": "github"
+    },
+    "chatbot-flow-design": {
+      "commit": "9d281db6e7a5c4a0084ba89c91633a07f5f7e42b",
+      "computedHash": "d7b4f21c47a6a06656c4c189a431567700a4b9c89c88f1ecac0b57c1f2c72ba6",
+      "skillPath": "skills/chatbot-flow-design/SKILL.md",
+      "source": "rampstackco/claude-skills",
+      "sourceType": "github"
+    },
+    "supabase": {
+      "commit": "c9be0e931b7930f7d02126d04774d904c381e7d7",
+      "computedHash": "2fbff32fd63b7d31585cacf0ed43e5bf8d05dd20d6c0c751d256cb967a00eec1",
+      "skillPath": "skills/supabase/SKILL.md",
+      "source": "supabase/agent-skills",
+      "sourceType": "github"
+    },
+    "ui-design": {
+      "commit": "bb66c42c14385784d196b8b5c833946f082957f0",
+      "computedHash": "47a23ab296c9205db01e23a9e4a476a500425bf49da54878b5f8f2852a44f8a9",
+      "skillPath": "skills/ui-design/SKILL.md",
+      "source": "uxpilot-ai/frontend-design-skill",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

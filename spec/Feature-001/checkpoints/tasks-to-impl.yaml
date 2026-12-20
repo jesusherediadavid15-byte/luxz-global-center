@@ -1,0 +1,281 @@
+metadata:
+  generated: "2026-12-20"
+  source_tasks: "spec/Feature-001/tasks.md"
+  last_updated: "2026-12-20"
+
+summary:
+  total_tasks: 9
+  completed_tasks: 9
+  in_progress_tasks: 0
+  pending_tasks: 0
+  completion_percentage: 100.0
+
+tasks:
+  - task_id: "T-01"
+    description: "Skip link and global focus"
+    status: "completed"
+    implementation:
+      files_changed:
+        - file: "public/index.html"
+          changes:
+            - change_type: "modified"
+              description: "Added skip link and main focus target."
+        - file: "public/styles.css"
+          changes:
+            - change_type: "modified"
+              description: "Added keyboard-visible focus styles."
+    verification:
+      build_passed: true
+      test_results:
+        command: "npm run check"
+        passed: 0
+        failed: 0
+        skipped: 0
+        failures: []
+      notes: "Browser keyboard test verified focus on skip link and main."
+    upstream_trace:
+      plan_item: "Phase 1"
+      requirements: ["RF-01", "RF-07"]
+      full_trace: "RF-01 → Phase 1 → T-01 → public/index.html, public/styles.css"
+  - task_id: "T-02"
+    description: "Accessible cart panel"
+    status: "completed"
+    implementation:
+      files_changed:
+        - file: "public/ui-panel.ts"
+          changes:
+            - change_type: "added"
+              description: "Implemented modal focus trap, inert background, Escape and focus restoration."
+        - file: "public/catalog.ts"
+          changes:
+            - change_type: "modified"
+              description: "Connected cart open/close actions to the shared panel helper."
+    verification:
+      build_passed: true
+      test_results:
+        command: "Browser Playwright keyboard validation"
+        passed: 0
+        failed: 0
+        skipped: 0
+        failures: []
+      notes: "Escape closed the panel, restored opener focus and removed inert from main."
+    upstream_trace:
+      plan_item: "Phase 1"
+      requirements: ["RF-01"]
+      full_trace: "RF-01 → Phase 1 → T-02 → public/ui-panel.ts, public/catalog.ts"
+  - task_id: "T-03"
+    description: "Accessible account tabs and panel"
+    status: "completed"
+    implementation:
+      files_changed:
+        - file: "public/account.ts"
+          changes:
+            - change_type: "modified"
+              description: "Added roving tab index, selected state and arrow/Home/End navigation."
+        - file: "public/index.html"
+          changes:
+            - change_type: "modified"
+              description: "Added tabpanel relationships and hidden inactive content."
+    verification:
+      build_passed: true
+      test_results:
+        command: "Browser Playwright keyboard validation"
+        passed: 0
+        failed: 0
+        skipped: 0
+        failures: []
+      notes: "ArrowRight selected next tab and panel visibility followed the selected state."
+    upstream_trace:
+      plan_item: "Phase 1"
+      requirements: ["RF-01", "RF-03"]
+      full_trace: "RF-03 → Phase 1 → T-03 → public/account.ts, public/index.html"
+  - task_id: "T-04"
+    description: "Inline validation and order feedback"
+    status: "completed"
+    implementation:
+      files_changed:
+        - file: "public/form-feedback.ts"
+          changes:
+            - change_type: "added"
+              description: "Created accessible inline field error helpers."
+        - file: "public/checkout-validation.ts"
+          changes:
+            - change_type: "added"
+              description: "Centralized checkout field requirements for each game."
+        - file: "public/catalog.ts"
+          changes:
+            - change_type: "modified"
+              description: "Replaced alert validation with inline errors, live status and clipboard fallback."
+        - file: "public/account.ts"
+          changes:
+            - change_type: "modified"
+              description: "Added field-level auth, deposit amount and settings validation."
+    verification:
+      build_passed: true
+      test_results:
+        command: "npm test"
+        passed: 8
+        failed: 0
+        skipped: 0
+        failures: []
+      notes: "Browser tests verified missing PIN error, field focus, and clipboard failure fallback."
+    upstream_trace:
+      plan_item: "Phase 2"
+      requirements: ["RF-02", "RF-05"]
+      full_trace: "RF-02 → Phase 2 → T-04 → public/form-feedback.ts, public/catalog.ts, public/account.ts"
+  - task_id: "T-05"
+    description: "Catalog states and image stability"
+    status: "completed"
+    implementation:
+      files_changed:
+        - file: "public/index.html"
+          changes:
+            - change_type: "modified"
+              description: "Added image dimensions and selected game title focus target."
+        - file: "public/catalog.ts"
+          changes:
+            - change_type: "modified"
+              description: "Added game image dimensions and Delta Force player PIN field."
+    verification:
+      build_passed: true
+      test_results:
+        command: "npm test"
+        passed: 8
+        failed: 0
+        skipped: 0
+        failures: []
+      notes: "Browser snapshot confirmed named game images and existing availability labels."
+    upstream_trace:
+      plan_item: "Phase 4"
+      requirements: ["RF-05", "RF-08"]
+      full_trace: "RF-08 → Phase 4 → T-05 → public/index.html, public/catalog.ts"
+  - task_id: "T-06"
+    description: "Mobile cart usability"
+    status: "completed"
+    implementation:
+      files_changed:
+        - file: "public/styles.css"
+          changes:
+            - change_type: "modified"
+              description: "Kept total and copy action visible while scrolling on mobile."
+        - file: "public/catalog.ts"
+          changes:
+            - change_type: "modified"
+              description: "Added empty-cart return and preserved player field values through rerenders."
+    verification:
+      build_passed: true
+      test_results:
+        command: "Browser Playwright responsive validation at 320px"
+        passed: 0
+        failed: 0
+        skipped: 0
+        failures: []
+      notes: "No horizontal overflow; sticky total/action visible; empty state closes panel and focuses search."
+    upstream_trace:
+      plan_item: "Phase 3"
+      requirements: ["RF-04"]
+      full_trace: "RF-04 → Phase 3 → T-06 → public/styles.css, public/catalog.ts"
+  - task_id: "T-07"
+    description: "Reduced motion"
+    status: "completed"
+    implementation:
+      files_changed:
+        - file: "public/styles.css"
+          changes:
+            - change_type: "modified"
+              description: "Disabled decorative snow and reduced animation for reduced-motion preference."
+        - file: "public/catalog.ts"
+          changes:
+            - change_type: "modified"
+              description: "Used automatic scrolling when reduced motion is preferred."
+    verification:
+      build_passed: true
+      test_results:
+        command: "Browser reduced-motion emulation"
+        passed: 0
+        failed: 0
+        skipped: 0
+        failures: []
+      notes: "Snow computed display was none."
+    upstream_trace:
+      plan_item: "Phase 4"
+      requirements: ["RF-06"]
+      full_trace: "RF-06 → Phase 4 → T-07 → public/styles.css, public/catalog.ts"
+  - task_id: "T-08"
+    description: "Visual polish"
+    status: "completed"
+    implementation:
+      files_changed:
+        - file: "public/styles.css"
+          changes:
+            - change_type: "modified"
+              description: "Refined hover, active, focus, disabled, touch target and motion states."
+    verification:
+      build_passed: true
+      test_results:
+        command: "Browser responsive and accessibility snapshots"
+        passed: 0
+        failed: 0
+        skipped: 0
+        failures: []
+      notes: "Visual review of cart panel at mobile dimensions."
+    upstream_trace:
+      plan_item: "Phase 4"
+      requirements: ["RF-05", "RF-07"]
+      full_trace: "RF-07 → Phase 4 → T-08 → public/styles.css"
+  - task_id: "T-09"
+    description: "Final validation"
+    status: "completed"
+    implementation:
+      files_changed:
+        - file: "tests/checkout-validation.test.ts"
+          changes:
+            - change_type: "added"
+              description: "Added focused checkout requirements tests."
+        - file: "spec/Feature-001/plan.md"
+          changes:
+            - change_type: "modified"
+              description: "Recorded requirement-to-task traceability and completion."
+        - file: "spec/Feature-001/tasks.md"
+          changes:
+            - change_type: "modified"
+              description: "Recorded completion and validation evidence."
+    verification:
+      build_passed: true
+      test_results:
+        command: "npm test; npm run check; npm run smoke"
+        passed: 8
+        failed: 0
+        skipped: 0
+        failures: []
+      notes: "All final automated checks passed."
+    upstream_trace:
+      plan_item: "Phase 4"
+      requirements: ["RF-01", "RF-02", "RF-03", "RF-04", "RF-05", "RF-06", "RF-07", "RF-08"]
+      full_trace: "Feature-001 requirements → Phases 1–4 → T-09 → tests and validation"
+
+pending_tasks: []
+untracked_changes: []
+traceability_chain:
+  - chain_id: "TRACE-FEATURE-001"
+    requirement: "RF-01 through RF-08"
+    plan_phase: "Phases 1–4"
+    plan_item: "Approved Feature-001 implementation plan"
+    tasks: ["T-01", "T-02", "T-03", "T-04", "T-05", "T-06", "T-07", "T-08", "T-09"]
+    files:
+      - "public/index.html"
+      - "public/styles.css"
+      - "public/catalog.ts"
+      - "public/account.ts"
+      - "public/ui-panel.ts"
+      - "public/form-feedback.ts"
+      - "public/checkout-validation.ts"
+      - "tests/checkout-validation.test.ts"
+    status: "complete"
+
+validation:
+  passed: true
+  errors: []
+  warnings:
+    - "Live Supabase authentication and native screen-reader testing were unavailable in the local environment."
+  blocking_issues: []
