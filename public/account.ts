@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { closePanel, openPanel } from './ui-panel';
 import { clearFieldError, setFieldError } from './form-feedback';
 import { readPublicConfigResponse } from './public-config-response';
+import { loadWalletDeposits, renderWalletDepositsHtml } from './wallet-deposits';
 
 (() => {
  type AccountElement = HTMLElement & { value: string; checked: boolean };
@@ -45,9 +46,8 @@ import { readPublicConfigResponse } from './public-config-response';
   const {data:tx,error}=await client.from('wallet_transactions').select('amount_usdt,transaction_type,description,created_at').order('created_at',{ascending:false}).limit(50);
   if(error){$('walletBalance').textContent='— USDT';history.innerHTML='<p>Comprueba que WALLET_MIGRATION.sql esté instalado en Supabase.</p>';}
   else{const balance=(tx||[]).reduce((sum,x)=>sum+Number(x.amount_usdt),0);$('walletBalance').textContent=balance.toFixed(2)+' USDT';history.innerHTML=tx.length?tx.map(x=>`<div class="account-row"><b>${Number(x.amount_usdt)>0?'+':''}${Number(x.amount_usdt).toFixed(2)} USDT · ${safe(x.transaction_type)}</b><small>${safe(x.description)} · ${new Date(x.created_at).toLocaleString('es-AR')}</small></div>`).join(''):'<p>Sin movimientos todavía.</p>';}
-  const {data:ds,error:de}=await client.from('wallet_deposits').select('amount_usdt,method,country,status,payment_reference,deposit_code,expires_at,created_at').order('created_at',{ascending:false}).limit(30);
-  if(de){deposits.innerHTML='<p>Las solicitudes aparecerán al ejecutar WALLET_MIGRATION.sql.</p>';return;}
-  deposits.innerHTML=ds.length?ds.map(x=>`<div class="account-row"><b>${Number(x.amount_usdt).toFixed(2)} USDT · ${safe(x.method)}</b><small>${safe(x.country)} · ${safe(x.status)}${x.deposit_code?' · Código: '+safe(x.deposit_code):''}${x.expires_at?' · Vence: '+new Date(x.expires_at).toLocaleString('es-AR'):''}${x.payment_reference?' · Ref.: '+safe(x.payment_reference):''} · ${new Date(x.created_at).toLocaleString('es-AR')}</small></div>`).join(''):'<p>No tienes solicitudes de depósito.</p>';
+  const depositsResult = await loadWalletDeposits(client);
+  deposits.innerHTML = renderWalletDepositsHtml(depositsResult);
  }
  $('walletCountry').onchange=updateWalletMethods;$('walletMethod').onchange=setWalletInstructions;
  $('requestDepositButton').onclick=async()=>{if(!client||!user)return msg('walletStatus','Inicia sesión para solicitar una recarga.');const amountInput=$('walletAmount');clearFieldError(amountInput);const amount=Number(amountInput.value);if(!Number.isFinite(amount)||amount<0.10){setFieldError(amountInput,'Introduce un monto de al menos 0.10 USDT.');return}if(amount>10000){setFieldError(amountInput,'El monto máximo permitido es 10.000 USDT.');return}const country=$('walletCountry').value,method=$('walletMethod').value;msg('walletStatus','Generando tu código único…');const {data,error}=await client.rpc('create_wallet_deposit_with_code',{p_country:country,p_method:method,p_amount_usdt:amount});if(error)return msg('walletStatus','No se pudo generar el código. Primero debe instalarse WALLET_CODES_MIGRATION.sql en Supabase. '+error.message);const created=Array.isArray(data)?data[0]:data;if(!created?.deposit_code)return msg('walletStatus','La solicitud se creó, pero no recibimos el código. Actualiza la página y revisa Mis depósitos.');$('walletReference').value='';$('walletCodeValue').textContent=created.deposit_code;$('walletCodeExpiry').textContent='Vence: '+new Date(created.expires_at).toLocaleString('es-AR');$('walletCodeBox').hidden=false;msg('walletStatus','Código generado. Tu depósito sigue pendiente: el saldo no se acredita automáticamente.');await loadWallet();};
