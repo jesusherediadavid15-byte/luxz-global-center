@@ -252,3 +252,164 @@ html[data-theme="light"] :where(a,button,input,select,textarea,[tabindex]):focus
  html[data-theme="light"] .drawer.open .checkout,
  html[data-theme="light"] .drawer.open .total{background:#f5f9fd}
 }
+
+/* Distribución UX/UI del menú superior (3 zonas + modo oscuro a la derecha) */
+.topbar{
+ display:grid;
+ grid-template-columns:1fr auto 1fr;
+ align-items:center;
+ gap:16px;
+ height:76px;
+ padding:0 max(4vw,20px);
+}
+.topbar .brand{justify-self:start;min-width:0;flex-shrink:0}
+.topbar .brand-text{display:block;white-space:nowrap}
+.topbar .topbar-nav{
+ justify-self:center;
+ display:flex;
+ align-items:center;
+ gap:6px;
+ padding:5px;
+ border:1px solid rgba(188,236,255,.16);
+ border-radius:999px;
+ background:rgba(255,255,255,.04);
+}
+.topbar .topbar-nav a{
+ padding:8px 14px;
+ border-radius:999px;
+ font-size:13px;
+ font-weight:600;
+ color:var(--muted);
+ white-space:nowrap;
+ transition:background-color .16s ease,color .16s ease;
+}
+.topbar .topbar-nav a:hover{
+ color:#f5fbff;
+ background:rgba(139,215,255,.14);
+}
+.topbar .topbar-actions{
+ justify-self:end;
+ display:flex;
+ align-items:center;
+ gap:10px;
+ flex-shrink:0;
+}
+.topbar .account-btn,
+.topbar .cart-btn,
+.topbar .theme-btn{
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ height:40px;
+ border-radius:12px;
+ font-size:13px;
+ font-weight:700;
+ white-space:nowrap;
+ cursor:pointer;
+}
+.topbar .account-btn{padding:0 14px}
+.topbar .cart-btn{
+ gap:7px;
+ padding:0 12px 0 14px;
+ border:1px solid rgba(188,236,255,.24);
+ background:rgba(255,255,255,.07);
+ color:#f5fbff;
+}
+.topbar .cart-btn span{
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ min-width:22px;
+ height:22px;
+ padding:0 6px;
+ margin-left:0;
+ border-radius:999px;
+ font-size:11px;
+ font-weight:800;
+ line-height:1;
+ background:linear-gradient(135deg,#258ce9,#7650c9);
+ color:#fff;
+}
+.topbar .topbar-divider{
+ width:1px;
+ height:22px;
+ background:rgba(188,236,255,.24);
+ flex:0 0 auto;
+}
+.topbar .theme-btn{
+ width:40px;
+ padding:0;
+ font-size:17px;
+ border-radius:12px;
+ border:1px solid rgba(188,236,255,.24);
+ background:rgba(255,255,255,.07);
+}
+.topbar .theme-btn:hover{background:#22415a;border-color:#8bd7ff}
+
+html[data-theme="light"] .topbar .topbar-nav{
+ background:#ffffffb8;
+ border-color:#b7cede;
+}
+html[data-theme="light"] .topbar .topbar-nav a{color:#355066}
+html[data-theme="light"] .topbar .topbar-nav a:hover{
+ color:#0c2233;
+ background:#dceef9;
+}
+html[data-theme="light"] .topbar .cart-btn{
+ background:#fff;
+ color:var(--text);
+ border-color:#9cbdd4;
+}
+html[data-theme="light"] .topbar .cart-btn span{
+ background:#0b6ea3;
+ color:#fff;
+}
+html[data-theme="light"] .topbar .topbar-divider{background:#b7cede}
+html[data-theme="light"] .topbar .theme-btn{
+ background:#fff;
+ border-color:#9cbdd4;
+ color:var(--text);
+}
+
+@media(max-width:900px){
+ .topbar{gap:10px;padding:0 16px}
+ .topbar .topbar-nav a{padding:7px 11px;font-size:12px}
+ .topbar .topbar-actions{gap:8px}
+ .topbar .account-btn,.topbar .cart-btn{padding:0 11px;font-size:12px}
+}
+@media(max-width:700px){
+ .topbar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  height:66px;
+  padding:0 12px;
+ }
+ .topbar .topbar-nav,.topbar .topbar-divider{display:none}
+ .topbar .brand{gap:8px}
+ .topbar .brand-mark{padding:8px 9px;font-size:14px;border-radius:10px}
+ .topbar .brand b{font-size:11px;letter-spacing:1px}
+ .topbar .brand small{font-size:9px;letter-spacing:2px;margin-top:1px}
+ .topbar .topbar-actions{gap:6px}
+ .topbar .account-btn,
+ .topbar .cart-btn{
+  height:44px;
+  min-height:44px;
+  padding:0 10px;
+  font-size:12px;
+  border-radius:11px;
+ }
+ .topbar .theme-btn{
+  width:44px;
+  min-width:44px;
+  height:44px;
+  min-height:44px;
+  border-radius:11px;
+ }
+}
+@media(max-width:430px){
+ .topbar .brand-text{display:none}
+ .topbar .topbar-actions{gap:6px}
+ .topbar .account-btn,.topbar .cart-btn{padding:0 11px}
+}
