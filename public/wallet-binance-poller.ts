@@ -13,8 +13,11 @@ export type BinancePollerOptions = {
 
 export type BinancePoller = {
   start: (code: string) => void;
+  pause: () => void;
+  resume: () => void;
   stop: () => void;
   isRunning: () => boolean;
+  isPaused: () => boolean;
   getActiveCode: () => string | null;
 };
 
@@ -27,21 +30,27 @@ export function createBinancePaymentPoller(options: BinancePollerOptions): Binan
 
   let timer: ReturnType<typeof setInterval> | null = null;
   let activeCode: string | null = null;
+  let paused = false;
   let attempts = 0;
   let inFlight = false;
 
-  const stop = () => {
+  const clearTimer = () => {
     if (timer !== null) {
       clearInterval(timer);
       timer = null;
     }
+  };
+
+  const stop = () => {
+    clearTimer();
     activeCode = null;
+    paused = false;
     attempts = 0;
     inFlight = false;
   };
 
   const tick = async () => {
-    if (!activeCode || inFlight) return;
+    if (!activeCode || paused || inFlight) return;
     if (attempts >= maxAttempts) {
       stop();
       return;
@@ -65,19 +74,42 @@ export function createBinancePaymentPoller(options: BinancePollerOptions): Binan
     }
   };
 
-  const start = (code: string) => {
-    stop();
-    if (!code) return;
-    activeCode = code;
+  const startTimer = () => {
+    clearTimer();
     timer = setInterval(() => {
       void tick();
     }, intervalMs);
   };
 
+  const start = (code: string) => {
+    stop();
+    if (!code) return;
+    activeCode = code;
+    startTimer();
+  };
+
+  const pause = () => {
+    if (!activeCode || paused) return;
+    paused = true;
+    clearTimer();
+  };
+
+  const resume = () => {
+    if (!activeCode || !paused) return;
+    paused = false;
+    void tick();
+    if (activeCode && !paused) {
+      startTimer();
+    }
+  };
+
   return {
     start,
+    pause,
+    resume,
     stop,
     isRunning: () => timer !== null,
+    isPaused: () => paused,
     getActiveCode: () => activeCode
   };
 }

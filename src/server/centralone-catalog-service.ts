@@ -1,7 +1,10 @@
 import { CENTRALONE_STORE_MAP, type StoreGameId, type StoreSkuMapping } from './centralone-store-map.ts';
+import { createRedisClientFromEnv, type RedisClient } from './redis-client.ts';
+import { createSharedTtlCache } from './shared-cache.ts';
 
 export const CENTRALONE_CATALOG_URL = 'https://portal.centraloneglobal.com/api/v1/catalog';
 export const DEFAULT_MARGIN_PERCENT = 3.0;
+export const CENTRALONE_CATALOG_CACHE_TTL_MS = 120_000;
 const MAX_MARGIN_PERCENT = 500;
 const EPSILON = 1e-9;
 
@@ -159,4 +162,52 @@ export async function fetchCentralOneCatalog(
   }
 
   return response.json();
+}
+
+/**
+ * Keeps only raw entries matching configured store SKUs to minimize serverless cache memory.
+ */
+export function extractStoreRawCatalog(
+  payload: unknown,
+  storeMap: readonly StoreSkuMapping[] = CENTRALONE_STORE_MAP
+): { items: RawCentralOneItem[] } {
+  const record =
+    payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : null;
+  const rawItems = record && Array.isArray(record.items) ? record.items : null;
+  if (!rawItems) {
+    throw new Error('Respuesta de catálogo de Central One inválida.');
+  }
+
+  const allowedSkus = new Set(storeMap.map((entry) => entry.sku));
+  const items: RawCentralOneItem[] = [];
+
+  for (const entry of rawItems) {
+    if (!entry || typeof entry !== 'object') continue;
+    const item = entry as RawCentralOneItem;
+    if (typeof item.sku === 'string' && allowedSkus.has(item.sku)) {
+      items.push(item);
+    }
+  }
+
+  return { items };
+}
+
+const defaultStoreCatalogCache = createSharedTtlCache<{ items: RawCentralOneItem[] }>({
+  key: 'lgc:catalog:store:v1',
+  ttlMs: CENTRALONE_CATALOG_CACHE_TTL_MS
+});
+
+export async function fetchCachedCentralOneCatalog(
+  apiKey: string,
+  fetchImpl: typeof fetch = fetch,
+  redis: RedisClient | null = createRedisClientFromEnv()
+): Promise<{ items: RawCentralOneItem[] }> {
+  return defaultStoreCatalogCache.getOrLoad(async () => {
+    const raw = await fetchCentralOneCatalog(apiKey, fetchImpl);
+    return extractStoreRawCatalog(raw);
+  }, redis);
+}
+
+export function clearCentralOneCatalogCache(): void {
+  defaultStoreCatalogCache.clear();
 }

@@ -49,7 +49,8 @@ Implementation MUST follow this sequence:
 4. Implement the smallest responsible module.
 5. Run the smallest relevant validation suite.
 6. Run broader validation before completion.
-7. Update memory and documentation.
+7. Update memory and documentation, including `README.md` whenever the change warrants it
+   (features, setup, environment variables, migrations, or deployment steps).
 
 No implementation-only exception may bypass a contract. Any intentional exception requires a
 documented decision and an amendment to the constitution or specification.
@@ -96,7 +97,7 @@ Operational logs and session handoffs outside the generated block must be preser
 
 - Project: LUXZ GLOBAL CENTER
 - Application: static frontend with Netlify functions and Supabase
-- State: catalog and account prototype; real payments and balance spending are not enabled
+- State: live Central One catalog/coverage, Binance Pay deposit verification, atomic Saldo LGC purchases, live ARS/VES/COP rates, and dark/light theme; manual delivery and Mercado Pago pending
 - Architecture constraint: modular implementation, no unrelated domain logic in monolithic modules
 - Security constraint: financial mutations and payment verification are server-only
 - Source language: Spanish for product documentation and user-facing copy
@@ -108,6 +109,7 @@ Operational logs and session handoffs outside the generated block must be preser
 - Server functions: TypeScript with Netlify Functions types
 - CI: GitHub Actions runs Vitest, build/type-check, dependency audit and HTTP smoke checks
 - Working rule: update MEMORY.md through scripts/sync-memory.mjs after AGENTS.md governance changes
+- Documentation rule: update README.md on every change when user-facing behavior, setup, env vars, migrations, or deployment warrant it
 <!-- MEMORY-SNAPSHOT-END -->
 
 ## Completion checklist
@@ -118,5 +120,6 @@ Before returning from an implementation task, the agent MUST:
 - run the smallest relevant tests;
 - run syntax or build validation;
 - run `node .\scripts\sync-memory.mjs` when governance changed;
+- update `README.md` if the change affects features, setup, environment variables, migrations, or deployment (or state why no README update was needed);
 - report any unexecuted validation and the exact reason;
 - preserve unrelated workspace changes.

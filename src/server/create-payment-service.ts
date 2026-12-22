@@ -1,9 +1,16 @@
 import {
   CentralOneUpstreamError,
-  fetchCentralOneCatalog,
+  fetchCachedCentralOneCatalog,
   resolveMarginPercent,
   transformCentralOneCatalog
 } from './centralone-catalog-service.ts';
+import {
+  extractBearerToken,
+  validateRequestOrigin,
+  type HeaderMap
+} from './origin-guard.ts';
+import { buildRateLimitKey, checkRateLimit } from './rate-limiter.ts';
+import { createRedisClientFromEnv, type RedisClient } from './redis-client.ts';
 import { validatePlayerDataForGame } from './player-validation.ts';
 import {
   SupabaseAdminError,
@@ -18,7 +25,7 @@ const MAX_CART_ITEMS = 20;
 
 export type CreatePaymentRequest = {
   httpMethod: string;
-  headers: Record<string, string | undefined>;
+  headers: HeaderMap;
   body?: string | null;
 };
 
@@ -32,17 +39,20 @@ export type CreatePaymentEnv = {
   centralOneApiKey: string | null;
   marginPercent: number;
   supabase: SupabaseAdminConfig | null;
+  originEnv?: Record<string, string | undefined>;
+  redis?: RedisClient | null;
 };
 
 export type CreatePaymentDeps = {
   verifyUserToken: typeof verifySupabaseUserToken;
-  fetchCatalog: typeof fetchCentralOneCatalog;
+  fetchCatalog: (apiKey: string) => Promise<unknown>;
   executePurchase: typeof executeWalletPurchase;
+  rateLimit?: typeof checkRateLimit;
 };
 
 const defaultDeps: CreatePaymentDeps = {
   verifyUserToken: verifySupabaseUserToken,
-  fetchCatalog: fetchCentralOneCatalog,
+  fetchCatalog: fetchCachedCentralOneCatalog,
   executePurchase: executeWalletPurchase
 };
 
@@ -59,20 +69,6 @@ function respond(statusCode: number, payload: unknown): CreatePaymentResponse {
   };
 }
 
-function getHeader(headers: Record<string, string | undefined>, name: string): string {
-  const lower = name.toLowerCase();
-  for (const [key, value] of Object.entries(headers)) {
-    if (key.toLowerCase() === lower && typeof value === 'string') return value;
-  }
-  return '';
-}
-
-function extractBearerToken(headers: Record<string, string | undefined>): string | null {
-  const auth = getHeader(headers, 'authorization').trim();
-  const match = auth.match(/^Bearer\s+(\S+)$/i);
-  return match ? match[1] : null;
-}
-
 export function readCreatePaymentEnv(env: Record<string, string | undefined>): CreatePaymentEnv {
   const centralOneApiKey = env.CENTRALONE_API_KEY?.trim() ?? '';
   const marginPercent = resolveMarginPercent(env.CENTRALONE_MARGIN_PERCENT);
@@ -83,7 +79,14 @@ export function readCreatePaymentEnv(env: Record<string, string | undefined>): C
   return {
     centralOneApiKey: centralOneApiKey || null,
     marginPercent,
-    supabase: url && publishableKey && serviceRoleKey ? { url, publishableKey, serviceRoleKey } : null
+    supabase: url && publishableKey && serviceRoleKey ? { url, publishableKey, serviceRoleKey } : null,
+    originEnv: {
+      URL: env.URL,
+      DEPLOY_PRIME_URL: env.DEPLOY_PRIME_URL,
+      SITE_URL: env.SITE_URL,
+      ALLOWED_ORIGINS: env.ALLOWED_ORIGINS
+    },
+    redis: createRedisClientFromEnv(env)
   };
 }
 
@@ -94,6 +97,11 @@ export async function handleCreatePayment(
 ): Promise<CreatePaymentResponse> {
   if (request.httpMethod !== 'POST') {
     return respond(405, { error: 'Método no permitido.' });
+  }
+
+  const originCheck = validateRequestOrigin(request.headers, env.originEnv);
+  if (!originCheck.allowed) {
+    return respond(403, { error: originCheck.reason ?? 'Origen no permitido.' });
   }
 
   if (!env.centralOneApiKey || !env.supabase) {
@@ -136,6 +144,22 @@ export async function handleCreatePayment(
     const user = await deps.verifyUserToken(env.supabase, accessToken);
     if (!user) {
       return respond(401, { error: 'Tu sesión expiró. Inicia sesión nuevamente.' });
+    }
+
+    const rateLimiter = deps.rateLimit ?? checkRateLimit;
+    const rl = await rateLimiter(buildRateLimitKey('create-payment', request.headers, user.id), {
+      limit: 8,
+      windowSeconds: 60,
+      redis: env.redis
+    });
+    if (!rl.allowed) {
+      return {
+        statusCode: 429,
+        headers: { ...RESPONSE_HEADERS, 'Retry-After': String(rl.retryAfterSeconds) },
+        body: JSON.stringify({
+          error: `Demasiados intentos de compra seguidos. Espera ${rl.retryAfterSeconds} segundos.`
+        })
+      };
     }
 
     const rawCatalog = await deps.fetchCatalog(env.centralOneApiKey);

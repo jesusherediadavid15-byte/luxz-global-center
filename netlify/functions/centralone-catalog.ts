@@ -1,6 +1,6 @@
 import type { Handler } from '@netlify/functions';
 import {
-  fetchCentralOneCatalog,
+  fetchCachedCentralOneCatalog,
   resolveMarginPercent,
   transformCentralOneCatalog
 } from '../../src/server/centralone-catalog-service.ts';
@@ -28,7 +28,7 @@ export const handler: Handler = async function (event) {
 
   try {
     const marginPercent = resolveMarginPercent(process.env.CENTRALONE_MARGIN_PERCENT);
-    const rawCatalog = await fetchCentralOneCatalog(apiKey);
+    const rawCatalog = await fetchCachedCentralOneCatalog(apiKey);
     const publicCatalog = transformCentralOneCatalog(rawCatalog, { marginPercent });
     return jsonResponse(200, publicCatalog, 'public, max-age=60');
   } catch {

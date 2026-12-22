@@ -109,4 +109,32 @@ describe('automatic Binance payment poller', () => {
     await vi.runAllTimersAsync();
     expect(poller.isRunning()).toBe(false);
   });
+
+  it('pauses polling while hidden and triggers an immediate check on resume', async () => {
+    vi.useFakeTimers();
+    const check = vi
+      .fn()
+      .mockResolvedValueOnce({ approved: false, pending: true, message: 'Pendiente' })
+      .mockResolvedValueOnce({ approved: true, pending: false, message: 'Acreditado' });
+    const onUpdate = vi.fn();
+
+    const poller = createBinancePaymentPoller({ intervalMs: 1000, check, onUpdate });
+    poller.start('LXZ-A1B2C3D4E5');
+
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(check).toHaveBeenCalledTimes(1);
+
+    poller.pause();
+    expect(poller.isPaused()).toBe(true);
+    expect(poller.isRunning()).toBe(false);
+
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(check).toHaveBeenCalledTimes(1);
+
+    poller.resume();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(check).toHaveBeenCalledTimes(2);
+    expect(poller.isRunning()).toBe(false);
+    expect(poller.isPaused()).toBe(false);
+  });
 });

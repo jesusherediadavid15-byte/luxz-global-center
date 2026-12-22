@@ -1,8 +1,11 @@
 import { CentralOneUpstreamError } from './centralone-catalog-service.ts';
 import { CENTRALONE_STORE_MAP } from './centralone-store-map.ts';
+import { createRedisClientFromEnv, type RedisClient } from './redis-client.ts';
+import { createSharedTtlCache } from './shared-cache.ts';
 
 export const CENTRALONE_COVERAGE_URL =
   'https://portal.centraloneglobal.com/api/v1/player/validate/coverage';
+export const CENTRALONE_COVERAGE_CACHE_TTL_MS = 300_000;
 
 const STORE_GAME_NAMES = new Set(CENTRALONE_STORE_MAP.map((entry) => entry.gameName));
 
@@ -100,4 +103,24 @@ export async function fetchCentralOneCoverage(
   }
 
   return response.json();
+}
+
+const defaultCoverageCache = createSharedTtlCache<PublicCoverageResponse>({
+  key: 'lgc:coverage:store:v1',
+  ttlMs: CENTRALONE_COVERAGE_CACHE_TTL_MS
+});
+
+export async function getCachedCentralOneCoverage(
+  apiKey: string,
+  fetchImpl: typeof fetch = fetch,
+  redis: RedisClient | null = createRedisClientFromEnv()
+): Promise<PublicCoverageResponse> {
+  return defaultCoverageCache.getOrLoad(async () => {
+    const raw = await fetchCentralOneCoverage(apiKey, fetchImpl);
+    return normalizeCoverageResponse(raw);
+  }, redis);
+}
+
+export function clearCentralOneCoverageCache(): void {
+  defaultCoverageCache.clear();
 }

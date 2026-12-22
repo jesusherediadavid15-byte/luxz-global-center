@@ -1,76 +1,93 @@
-LUXZ GLOBAL CENTER — ACTUALIZACIÓN DE CATÁLOGO + CUENTAS + MONEDERO
+# LUXZ GLOBAL CENTER
 
-ESTA ENTREGA PARTE DEL ZIP MÁS RECIENTE DE LGC Y CONSERVA:
-- Catálogo de seis juegos, logos, navegación por juego, buscador y precios existentes.
-- Selector de Argentina, Venezuela y Colombia.
-- Cuentas Supabase: registro, inicio/cierre de sesión, perfil y ajustes.
-- Consulta de pedidos, avisos y Luxz Gemas.
-- Funciones public-config.js y exchange-rates.js.
+Aplicación web de recargas digitales (Free Fire, Roblox, Blood Strike, PUBG Mobile, Mobile Legends y Delta Force) con frontend en TypeScript/Vite, funciones serverless en Netlify Functions y base de datos/autenticación en Supabase.
 
-NUEVO EN ESTA ACTUALIZACIÓN:
-- Pestaña Mi saldo dentro de Mi cuenta.
-- Monedero expresado en USDT.
-- Solicitudes de depósito desde 0.10 USDT.
-- Código único por solicitud con formato LXZ-XXXXXXXXXX y vencimiento de 30 minutos.
-- Métodos permitidos: Argentina Binance y Mercado Pago; Venezuela Binance; Colombia Binance.
-- Historial de solicitudes y movimientos de saldo.
-- El depósito queda PENDIENTE; la web no acredita saldo por capturas o referencias.
-- Sin bonos por depósitos.
+## Funcionalidades actuales
 
-INSTALACIÓN EN GITHUB / NETLIFY:
-1. Haz una copia de seguridad del repositorio actual.
-2. Reemplaza el CONTENIDO de public/ por el contenido de public/ de este ZIP.
-3. Como ya ejecutaste WALLET_MIGRATION.sql anteriormente, NO lo vuelvas a ejecutar. Ejecuta solamente el nuevo archivo WALLET_CODES_MIGRATION.sql UNA SOLA VEZ en Supabase > SQL Editor. Esta migración agrega los códigos a la tabla existente. NO ejecutes SUPABASE_SCHEMA.sql ni repitas migraciones anteriores.
-4. No reemplaces ni borres netlify.toml ni otras funciones que ya estén en el repositorio.
-5. Conserva create-payment.js y cualquier otra función existente. Si public-config.js y exchange-rates.js ya existen, compara y actualiza solo esos dos archivos con los de este ZIP.
-6. Haz commit y espera el deploy de Netlify.
+- **Catálogo en vivo (Central One):**
+  - Sincronización automática desde `/.netlify/functions/centralone-catalog` (caché TTL en servidor de 120 s, solo los 102 SKUs de la tienda, sin exponer `reseller_price` ni `marginPercent`).
+  - Margen configurable con `CENTRALONE_MARGIN_PERCENT` (por defecto `3.0%`, redondeo hacia arriba a 2 decimales).
+  - Detección de productos `Sin stock` en tiempo real y actualización de precios en el carrito.
+  - Cobertura de validación de jugadores en `/.netlify/functions/central-one` (caché TTL de 5 min).
+- **Cotizaciones en vivo (`/.netlify/functions/exchange-rates`):**
+  - Tasas públicas de Binance P2P para **`ARS`**, **`VES`** y **`COP`** (caché TTL de 60 s, respaldo local `1 USDT = 1.740 ARS` si falla).
+- **Cuentas y monedero (Supabase):**
+  - Registro, inicio/cierre de sesión con `onAuthStateChange`, perfil, pedidos, avisos (con badge de no leídos y botón *Marcar leídos*), Luxz Gemas y misiones.
+  - **Depósitos Binance Pay:** código único `LXZ-XXXXXXXXXX` (30 min), botón *Copiar código*, cuenta regresiva, tarjeta con ID `1263548233` y slot para QR (`/images/binance-pay-qr.png`), polling automático (se pausa si la pestaña está oculta) y verificación/acreditación atómica e idempotente en servidor (`/.netlify/functions/verify-binance-deposit`) con notificación automática en **Avisos**.
+  - **Compras con Saldo LGC (USDT):** `POST /.netlify/functions/create-payment` valida JWT, origen (`Origin`), precios/stock en servidor y datos de jugador, e invoca la RPC atómica e idempotente `purchase_with_wallet`.
+  - **Mercado Pago:** las solicitudes quedan pendientes para aprobación manual desde el panel Admin.
+- **Dashboard Admin (protegido por rol `admin`/`owner`):**
+  - Invisible para usuarios normales.
+  - Muestra métricas de ventas verificadas/completadas, reembolsos, depósitos pendientes, usuarios y saldos en monederos.
+  - Permite aprobar/rechazar depósitos y avanzar pedidos (`en_proceso`, `completado`, `reembolsado` atómico e idempotente) con registro en `admin_audit_logs`.
+- **Caché de dos niveles y rate-limiting (Upstash Redis opcional):**
+  - `centralone-catalog` (120 s), `central-one` (300 s) y `exchange-rates` (60 s) usan caché L1 en memoria y L2 compartida en **Upstash Redis REST** si `UPSTASH_REDIS_REST_URL` y `UPSTASH_REDIS_REST_TOKEN` están configuradas.
+  - `verify-binance-deposit` (10 req/min), `create-payment` (8 req/min) y `admin-ops` POST (30 req/min) aplican límite de frecuencia por usuario (Redis distribuido o respaldo en memoria) devolviendo `429` + `Retry-After`.
+  - Si Redis no está configurado o falla, todo sigue funcionando automáticamente con degradación limpia (Supabase sigue siendo la única fuente de verdad financiera).
+- **UX/UI y calidad:**
+  - Barra superior equilibrada en 3 zonas con botón de modo oscuro/claro (`localStorage` + sin parpadeo FOUC).
+  - TypeScript en modo **`strict: true`** tanto en `tsconfig.public.json` como en `tsconfig.functions.json`.
+  - Escape HTML compartido (`escapeHtml`) y validación de `Origin` en endpoints de mutación.
 
-PENDIENTE ANTES DE RECIBIR DINERO REAL:
-- Configurar y probar la integración oficial de Binance. El ID de Binance Pay mostrado es 1263548233; por sí solo no confirma pagos ni permite leer automáticamente las notas.
-- Configurar alias/datos de Mercado Pago y el procedimiento para enviar comprobante (incluido el WhatsApp de soporte).
-- Crear un proceso administrativo/backend seguro para verificar cada depósito y aprobarlo. Solo entonces se inserta el movimiento positivo en wallet_transactions.
-- Conectar el uso del saldo al checkout mediante una operación segura del servidor que valide saldo y descuente el importe de forma atómica.
-- No se habilita todavía pago con saldo en compras, pago automático Binance ni carga de imagen de comprobante desde esta versión.
+## Variables de entorno
 
-SEGURIDAD:
-- El navegador puede crear una solicitud pendiente y consultar solo sus propios depósitos/movimientos.
-- El navegador NO puede aprobar depósitos, insertar movimientos de saldo ni cambiar el saldo.
-- No publiques SUPABASE_SERVICE_ROLE_KEY. No la pongas en Netlify como variable accesible al navegador ni en GitHub.
-- Nunca acredites dinero basándote únicamente en una captura: verifica el ingreso real.
+Configúralas en `.env` (local, ignorado por Git) y en **Netlify → Site configuration → Environment variables**:
 
-IMPORTANTE: Esta actualización integra la interfaz y la base segura de solicitudes del monedero, pero no significa que Binance/Mercado Pago estén cobrando automáticamente ni que el monedero ya pueda gastarse. Los datos de pago y el proceso de aprobación/uso seguro son el último tramo de integración.
+| Variable | Uso | ¿Secreta? |
+|---|---|---|
+| `SUPABASE_URL` | URL del proyecto Supabase | No |
+| `SUPABASE_PUBLISHABLE_KEY` | Clave pública (`anon` / `sb_publishable_...`) | No |
+| `SUPABASE_SERVICE_ROLE_KEY` | Clave secreta de servidor (`service_role` / `sb_secret_...`) | **Sí (solo servidor)** |
+| `BINANCE_API_KEY` | API Key de Binance (solo lectura) | **Sí** |
+| `BINANCE_API_SECRET` | API Secret de Binance | **Sí** |
+| `CENTRALONE_API_KEY` | API Key de Central One | **Sí** |
+| `CENTRALONE_MARGIN_PERCENT` | Margen sobre costo (opcional, defecto `3.0`) | No |
+| `ALLOWED_ORIGINS` | Orígenes extra permitidos separados por coma (opcional) | No |
+| `UPSTASH_REDIS_REST_URL` | URL REST de Upstash Redis para caché compartida y rate-limit (opcional) | No |
+| `UPSTASH_REDIS_REST_TOKEN` | Token REST de Upstash Redis (opcional, solo servidor) | **Sí** |
 
+> **QR real de Binance Pay (opcional):** guarda tu imagen QR real en `static/images/binance-pay-qr.png`. Mientras no exista, la interfaz muestra el ID `1263548233` para copiar sin romper el diseño.
 
-CAMBIOS VISUALES DE ESTA VERSIÓN:
-- Free Fire organizado en Diamantes, Tarjetas y Paquetes de nivel, con aviso de requisito del pase de nivel.
-- Roblox muestra aviso de categoría +18/U18 y solicita usuario exacto al preparar el pedido.
-- PUBG Mobile separado en UC y Prime.
-- Pase Booyah aparece como próximamente porque no hay precio confirmado; no permite compra hasta configurarlo.
-- Tema Navidad Nevada y aviso de marcas al pie de página.
+## Migraciones SQL en Supabase (en orden, una sola vez)
 
-ESTADO REAL DE PAGOS Y CORREO:
-- El registro de cuentas usa confirmación de correo de Supabase.
-- La aprobación administrativa de depósitos por correo NO está implementada en este ZIP.
-- Binance Pay real/automático NO está integrado ni verificado. El ID 1263548233 por sí solo no habilita cobros automáticos; hace falta la integración oficial, credenciales Merchant/API y verificación backend/webhook. No se ha confirmado que una cuenta personal permita leer la nota del pago mediante API.
-- Este ZIP conserva solicitudes pendientes de depósito; no acredita dinero ni procesa compras automáticamente.
-- No habilites pagos reales hasta completar esas integraciones y probarlas.
+Netlify no ejecuta migraciones automáticamente. Córrelas en **Supabase → SQL Editor**:
 
-NUEVA INTERFAZ DE CÓDIGOS LXZ:
-- La página llama a la función SQL create_wallet_deposit_with_code para crear la solicitud y generar el código desde la base de datos.
-- El navegador no elige ni puede modificar el código. La función valida sesión, país, método y monto.
-- Los códigos vencen a los 30 minutos. La expiración todavía no cancela ni marca automáticamente una solicitud como vencida.
-- El código sirve para identificar el pago; no es prueba de pago y no acredita saldo. La verificación automática depende de una integración Binance oficial que pueda asociar el código con una transacción confirmada.
-- Para actualizar el sitio, reemplaza los archivos dentro de public/ por los de este ZIP y conserva las funciones Netlify que ya están en tu repositorio, especialmente create-payment.js. Sube también WALLET_CODES_MIGRATION.sql para ejecutarlo manualmente en Supabase; no subas el SQL a Netlify ni lo ejecutes desde el navegador.
+1. `SUPABASE_SCHEMA.sql`
+2. `WALLET_MIGRATION.sql`
+3. `WALLET_CODES_MIGRATION.sql`
+4. `WALLET_BINANCE_VERIFICATION_MIGRATION.sql`
+5. `WALLET_PURCHASE_MIGRATION.sql`
+6. `ADMIN_OPERATIONS_MIGRATION.sql`
+7. `ADMIN_DASHBOARD_METRICS_MIGRATION.sql` *(opcional: mejora rendimiento; sin ella usa fallback REST)*
 
-## Validación automática
+Para otorgarte rol `owner` una vez en Supabase SQL Editor:
 
-GitHub Actions ejecuta la batería de CI en cada `push`, pull request y también manualmente:
+```sql
+insert into public.admin_users (user_id, role)
+select id, 'owner' from auth.users where email = 'tu@correo.com'
+on conflict (user_id) do nothing;
+```
 
-- Pruebas unitarias con Vitest.
-- Comprobación TypeScript y build de producción de Vite y Netlify Functions.
-- Auditoría de dependencias con umbral alto.
-- Smoke tests HTTP de la página, estilos, módulos TypeScript y recursos estáticos.
+## Desarrollo local y validación
 
-La CI no requiere secretos de producción ni modifica datos de Supabase. Netlify puede seguir
-desplegando mediante su integración Git; este workflow valida el cambio, pero no sustituye la
-configuración de despliegue de Netlify.
+Ejecuta siempre los comandos desde la carpeta `luxz-global-center`:
+
+```powershell
+npm ci
+npx netlify-cli dev   # levanta frontend + funciones en http://localhost:8888
+```
+
+Scripts de verificación (también ejecutados por GitHub Actions CI):
+
+```powershell
+npm test        # pruebas unitarias (Vitest)
+npm run check   # tsc --noEmit (strict: true en público y funciones) + vite build
+npm run smoke   # smoke tests HTTP locales
+npm run sync:memory  # sincroniza MEMORY.md desde AGENTS.md
+```
+
+## Pendiente / seguridad antes de automatizar entregas
+
+- Los pedidos pagados con **Saldo LGC** quedan en `pago_verificado` y la entrega de recargas todavía se realiza manualmente (no se dispara aún el endpoint de compra automática en Central One).
+- **Mercado Pago** requiere revisión y aprobación manual desde la pestaña **Admin**.
+- Nunca subas `.env`, claves `service_role` ni credenciales privadas a GitHub ni a archivos dentro de `public/`.
