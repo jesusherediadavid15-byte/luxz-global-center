@@ -26,6 +26,7 @@ Aplicación web de recargas digitales (Free Fire, Roblox, Blood Strike, PUBG Mob
   - Si Redis no está configurado o falla, todo sigue funcionando automáticamente con degradación limpia (Supabase sigue siendo la única fuente de verdad financiera).
 - **UX/UI y calidad:**
   - Barra superior equilibrada en 3 zonas con botón de modo oscuro/claro (`localStorage` + sin parpadeo FOUC).
+  - **Carrito autenticado:** el botón **Carrito** solo se muestra con sesión iniciada; al pulsar **Enviar al carrito** sin sesión, se abre **Mi cuenta** y el producto se agrega automáticamente al iniciar sesión. Incluye persistencia por usuario (`localStorage`), botón **Quitar** por producto y **Vaciar carrito**.
   - TypeScript en modo **`strict: true`** tanto en `tsconfig.public.json` como en `tsconfig.functions.json`.
   - Escape HTML compartido (`escapeHtml`) y validación de `Origin` en endpoints de mutación.
 
@@ -36,7 +37,7 @@ El proyecto separa adaptadores HTTP, lógica de servidor, persistencia y UI en m
 - **`netlify/functions/`** (7 adaptadores delgados, 9–37 líneas c/u): `admin-ops`, `central-one`, `centralone-catalog`, `create-payment`, `exchange-rates`, `public-config`, `verify-binance-deposit`.
 - **`src/server/`** (20 módulos): servicios de negocio (`*-service.ts`), repositorios de Supabase (`supabase-wallet-repo.ts`, `supabase-admin-repo.ts`, `supabase-http.ts`), caché TTL + Redis (`ttl-cache.ts`, `redis-client.ts`, `shared-cache.ts`), rate-limit (`rate-limiter.ts`), métricas admin (`admin-metrics.ts`) y guardrails (`origin-guard.ts`, `player-validation.ts`, `quote-price.ts`, `centralone-store-map.ts`).
 - **`public/`**: `index.html`, `styles.css` y módulos TypeScript estrictos para catálogo, carrito/checkout, cuenta, monedero/depósitos Binance, tema claro/oscuro, notificaciones y vista de Dashboard Admin.
-- **`tests/`**: 19 suites de pruebas unitarias con Vitest (`npm test`).
+- **`tests/`**: 20 suites de pruebas unitarias con Vitest (`npm test`).
 
 ## Variables de entorno
 

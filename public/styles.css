@@ -444,3 +444,10 @@ html[data-theme="light"] .topbar .theme-btn{
  .topbar .topbar-actions{gap:6px}
  .topbar .account-btn,.topbar .cart-btn{padding:0 11px}
 }
+
+.cart-actions-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 2px 6px;font-size:12px;color:var(--muted)}
+.clear-cart-btn{font-size:12px;font-weight:700;color:#ff9bb0}
+.clear-cart-btn:hover{color:#ffd0da}
+html[data-theme="light"] .clear-cart-btn{color:#b0213c}
+html[data-theme="light"] .clear-cart-btn:hover{color:#87152a}
+.add.added{background:linear-gradient(110deg,#1a8f63,#25a97c);color:#fff}
