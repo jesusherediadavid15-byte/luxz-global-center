@@ -29,9 +29,18 @@ Aplicación web de recargas digitales (Free Fire, Roblox, Blood Strike, PUBG Mob
   - TypeScript en modo **`strict: true`** tanto en `tsconfig.public.json` como en `tsconfig.functions.json`.
   - Escape HTML compartido (`escapeHtml`) y validación de `Origin` en endpoints de mutación.
 
+## Arquitectura modular
+
+El proyecto separa adaptadores HTTP, lógica de servidor, persistencia y UI en módulos pequeños y cohesivos:
+
+- **`netlify/functions/`** (7 adaptadores delgados, 9–37 líneas c/u): `admin-ops`, `central-one`, `centralone-catalog`, `create-payment`, `exchange-rates`, `public-config`, `verify-binance-deposit`.
+- **`src/server/`** (20 módulos): servicios de negocio (`*-service.ts`), repositorios de Supabase (`supabase-wallet-repo.ts`, `supabase-admin-repo.ts`, `supabase-http.ts`), caché TTL + Redis (`ttl-cache.ts`, `redis-client.ts`, `shared-cache.ts`), rate-limit (`rate-limiter.ts`), métricas admin (`admin-metrics.ts`) y guardrails (`origin-guard.ts`, `player-validation.ts`, `quote-price.ts`, `centralone-store-map.ts`).
+- **`public/`**: `index.html`, `styles.css` y módulos TypeScript estrictos para catálogo, carrito/checkout, cuenta, monedero/depósitos Binance, tema claro/oscuro, notificaciones y vista de Dashboard Admin.
+- **`tests/`**: 19 suites de pruebas unitarias con Vitest (`npm test`).
+
 ## Variables de entorno
 
-Configúralas en `.env` (local, ignorado por Git) y en **Netlify → Site configuration → Environment variables**:
+Configúralas en `.env` (local, ignorado por Git) y en **Netlify → Site configuration → Environment variables** (luego ejecuta **Trigger deploy → Clear cache and deploy site** para que apliquen):
 
 | Variable | Uso | ¿Secreta? |
 |---|---|---|
@@ -70,21 +79,31 @@ on conflict (user_id) do nothing;
 
 ## Desarrollo local y validación
 
-Ejecuta siempre los comandos desde la carpeta `luxz-global-center`:
+- **Requisito:** Node.js **`>= 22.12.0`** (requerido por `vitest`, `vite` y `@supabase/supabase-js`; GitHub Actions CI usa `22.18.0`). En Netlify, asegúrate de configurar `NODE_VERSION` en `22` si tu entorno de build usa una versión anterior.
+- Ejecuta siempre los comandos desde la carpeta **`luxz-global-center`** (no desde la carpeta padre `new/`, ya que `netlify dev` fuera del proyecto genera una carpeta `.netlify` suelta y devuelve 404).
 
 ```powershell
+cd luxz-global-center
 npm ci
 npx netlify-cli dev   # levanta frontend + funciones en http://localhost:8888
 ```
 
-Scripts de verificación (también ejecutados por GitHub Actions CI):
+Scripts de verificación locales:
 
 ```powershell
-npm test        # pruebas unitarias (Vitest)
-npm run check   # tsc --noEmit (strict: true en público y funciones) + vite build
-npm run smoke   # smoke tests HTTP locales
+npm test             # pruebas unitarias (Vitest)
+npm run check        # tsc --noEmit (strict: true en público y funciones) + vite build
+npm run smoke        # smoke tests HTTP locales
 npm run sync:memory  # sincroniza MEMORY.md desde AGENTS.md
 ```
+
+Flujo de validación en GitHub Actions (`.github/workflows/ci.yml`, Node `22.18.0`):
+
+1. `npm ci`
+2. `npm test`
+3. `npm run check`
+4. `npm audit --audit-level=high`
+5. `npm run smoke`
 
 ## Pendiente / seguridad antes de automatizar entregas
 
