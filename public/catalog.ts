@@ -2,7 +2,19 @@ import { bindBinanceQrImage, copyBinancePayId } from './binance-pay-info';
 import { INITIAL_GAMES } from './catalog-data';
 import { initThemeToggle } from './theme-toggle';
 import { escapeHtml } from './html-escape';
-import { getAccountAccessToken, refreshAccountData } from './account-session';
+import {
+  getAccountAccessToken,
+  getCurrentAccountUserId,
+  refreshAccountData,
+  requestAccountLogin,
+  subscribeAccountSession
+} from './account-session';
+import {
+  loadUserCart,
+  resolveCartEntry,
+  saveUserCart,
+  type SavedCartItemRef
+} from './cart-storage';
 import {
   createPurchaseIdempotencyKey,
   submitWalletPurchase,
@@ -38,12 +50,86 @@ const REFRESH_INTERVAL_MS = 5 * 60 * 1000;
 
 let active = 'ff';
 let cart: CartEntry[] = [];
+let currentUserId: string | null = getCurrentAccountUserId();
+let pendingCartItem: SavedCartItemRef | null = null;
 let liveRates: LiveRates = { ARS: null, VES: null, COP: null, updatedAt: null };
 const checkoutFieldValues = new Map<string, string>();
 let catalogGames: StoreGame[] = INITIAL_GAMES;
 let outOfStockKeys = new Set<string>();
 let skuByKey = new Map<string, string>();
 let pendingIdempotencyKey: string | null = null;
+
+function persistCurrentCart(): void {
+  if (!currentUserId) return;
+  saveUserCart(currentUserId, cart);
+}
+
+function syncCartButtonVisibility(): void {
+  const cartButton = document.getElementById('cartOpen');
+  if (cartButton) cartButton.hidden = !currentUserId;
+}
+
+function flashAddedFeedback(button: HTMLButtonElement): void {
+  button.textContent = 'Agregado ✓';
+  button.classList.add('added');
+  setTimeout(() => {
+    if (!button.isConnected) return;
+    button.textContent = 'Enviar al carrito';
+    button.classList.remove('added');
+  }, 1100);
+}
+
+function handleAddProductClick(
+  game: StoreGame,
+  index: number,
+  button: HTMLButtonElement
+): void {
+  const item = game.items[index];
+  if (!item || !item[1] || !item[2] || outOfStockKeys.has(makeItemKey(game.id, item[0]))) return;
+
+  if (!currentUserId) {
+    pendingCartItem = { gameId: game.id, name: item[0] };
+    requestAccountLogin('Inicia sesión para agregar productos al carrito.');
+    return;
+  }
+
+  cart.push({ gameId: game.id, game: game.name, item, usd: item[1], ars: item[2] });
+  persistCurrentCart();
+  resetPurchaseAttempt();
+  renderCart();
+  flashAddedFeedback(button);
+}
+
+function handleAccountSessionChange(userId: string | null): void {
+  currentUserId = userId;
+  syncCartButtonVisibility();
+
+  if (!userId) {
+    cart = [];
+    resetPurchaseAttempt();
+    if (!$('#drawer').hidden) closeCart();
+    renderCart();
+    return;
+  }
+
+  cart = loadUserCart(userId, catalogGames, outOfStockKeys);
+  resetPurchaseAttempt();
+
+  if (pendingCartItem) {
+    const entry = resolveCartEntry(pendingCartItem, catalogGames, outOfStockKeys);
+    pendingCartItem = null;
+    if (entry) {
+      cart.push(entry);
+      persistCurrentCart();
+      renderCart();
+      closePanel();
+      openCart($('#cartOpen'));
+      return;
+    }
+  }
+
+  renderCart();
+}
 
 function resetPurchaseAttempt(): void {
   pendingIdempotencyKey = null;
@@ -250,7 +336,11 @@ function renderProducts(): void {
             : outOfStock
               ? 'Sin stock'
               : local ?? (country.value === 'AR' ? '' : 'Equivalente local no disponible');
-          const buttonLabel = unavailable ? 'Próximamente' : outOfStock ? 'Sin stock' : 'Comprar';
+          const buttonLabel = unavailable
+            ? 'Próximamente'
+            : outOfStock
+              ? 'Sin stock'
+              : 'Enviar al carrito';
           const priceLabel = unavailable ? 'Precio por configurar' : `${escapeHtml(p[1])} USDT`;
 
           return (
@@ -270,15 +360,7 @@ function renderProducts(): void {
     .join('');
 
   grid.querySelectorAll<HTMLButtonElement>('.add:not(:disabled)').forEach((button) => {
-    button.onclick = () => {
-      const index = Number(button.dataset.i ?? 0);
-      const item = game.items[index];
-      if (!item || !item[1] || !item[2] || outOfStockKeys.has(makeItemKey(game.id, item[0]))) return;
-      cart.push({ gameId: game.id, game: game.name, item, usd: item[1], ars: item[2] });
-      resetPurchaseAttempt();
-      renderCart();
-      openCart();
-    };
+    button.onclick = () => handleAddProductClick(game, Number(button.dataset.i ?? 0), button);
   });
 }
 
@@ -287,6 +369,10 @@ function openCart(
     ? document.activeElement
     : $('#cartOpen')
 ): void {
+  if (!currentUserId) {
+    requestAccountLogin('Inicia sesión para ver tu carrito.');
+    return;
+  }
   openPanel($('#drawer'), $('#backdrop'), trigger);
 }
 
@@ -302,6 +388,13 @@ function renderCart(resetFeedback = true): void {
     resetFeedback,
     onRemove: (index) => {
       cart.splice(index, 1);
+      persistCurrentCart();
+      resetPurchaseAttempt();
+      renderCart();
+    },
+    onClearCart: () => {
+      cart = [];
+      persistCurrentCart();
       resetPurchaseAttempt();
       renderCart();
     },
@@ -379,6 +472,7 @@ document.getElementById('payWithWallet')?.addEventListener('click', async () => 
     });
     if (outcome.ok) {
       cart = [];
+      persistCurrentCart();
       resetPurchaseAttempt();
       renderCart(false);
       status.textContent = `✅ ${outcome.message}`;
@@ -478,6 +572,10 @@ $<HTMLInputElement>('#gameSearch').onkeydown = (event) => {
 
 setInterval(() => void refreshRates(), REFRESH_INTERVAL_MS);
 setInterval(() => void refreshCatalog(), REFRESH_INTERVAL_MS);
+
+subscribeAccountSession(handleAccountSessionChange);
+if (currentUserId) handleAccountSessionChange(currentUserId);
+else syncCartButtonVisibility();
 
 initThemeToggle();
 renderGames();

@@ -67,9 +67,11 @@ export function renderCartView(options: {
   rates: LiveRates;
   resetFeedback: boolean;
   onRemove: (index: number) => void;
+  onClearCart?: () => void;
   onBrowseCatalog: () => void;
 }): void {
-  const { cart, countryCode, rates, resetFeedback, onRemove, onBrowseCatalog } = options;
+  const { cart, countryCode, rates, resetFeedback, onRemove, onClearCart, onBrowseCatalog } =
+    options;
 
   const countEl = document.getElementById('cartCount');
   if (countEl) countEl.textContent = String(cart.length);
@@ -86,8 +88,17 @@ export function renderCartView(options: {
 
   const cartItemsEl = document.getElementById('cartItems');
   if (cartItemsEl) {
+    const clearBar =
+      cart.length && onClearCart
+        ? `<div class="cart-actions-bar">` +
+          `<span>${cart.length} ${cart.length === 1 ? 'producto' : 'productos'}</span>` +
+          `<button type="button" class="text-btn clear-cart-btn" id="clearCartButton">Vaciar carrito</button>` +
+          `</div>`
+        : '';
+
     cartItemsEl.innerHTML = cart.length
-      ? cart
+      ? clearBar +
+        cart
           .map((entry, index) => {
             const local =
               countryCode === 'AR'
@@ -115,6 +126,10 @@ export function renderCartView(options: {
     cartItemsEl.querySelectorAll<HTMLButtonElement>('[data-remove]').forEach((button) => {
       button.onclick = () => onRemove(Number(button.dataset.remove ?? 0));
     });
+
+    if (onClearCart) {
+      document.getElementById('clearCartButton')?.addEventListener('click', onClearCart);
+    }
 
     document.getElementById('emptyCartCatalog')?.addEventListener('click', onBrowseCatalog);
   }

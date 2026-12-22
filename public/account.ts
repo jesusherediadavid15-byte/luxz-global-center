@@ -1,7 +1,10 @@
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
 import { createAccountAdminController } from './account-admin-ui';
 import { createAccountSectionsController } from './account-sections-ui';
-import { registerAccountSessionBridge } from './account-session';
+import {
+  notifyAccountSessionChange,
+  registerAccountSessionBridge
+} from './account-session';
 import { createAccountWalletController } from './account-wallet-ui';
 import { clearFieldError, setFieldError } from './form-feedback';
 import { readPublicConfigResponse } from './public-config-response';
@@ -67,6 +70,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     user = null;
     profile = null;
     showAuth();
+    notifyAccountSessionChange(null);
   }
 
   function validateAuth(signup = false): boolean {
@@ -100,13 +104,14 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       data: { user: currentUser }
     } = await client.auth.getUser();
     if (!currentUser) {
-      showAuth();
+      resetSignedOutState();
       return;
     }
 
     user = currentUser;
     showAccount();
     $('accountUserLabel').textContent = currentUser.email ?? '';
+    notifyAccountSessionChange(currentUser.id);
 
     const { data: profileRow } = await client
       .from('profiles')
@@ -163,6 +168,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
         data: { session }
       } = await client.auth.getSession();
       if (session) await loadAccount();
+      else notifyAccountSessionChange(null);
     } catch (error) {
       setMessage(
         'authStatus',
@@ -341,6 +347,12 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     refreshAccountData: async () => {
       if (!client || !user) return;
       await Promise.all([wallet.loadWallet(), sections.loadOrders(), sections.loadNotices()]);
+    },
+    openAccountModal: (notice?: string) => {
+      openPanel(panel, backdrop, $('accountOpen'));
+      showAuth();
+      if (notice) setMessage('authStatus', notice);
+      $('authEmail').focus();
     }
   });
 
