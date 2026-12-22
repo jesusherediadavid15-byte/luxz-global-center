@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_MARGIN_PERCENT,
   calculatePublicPriceUsdt,
+  extractStoreRawCatalog,
   resolveMarginPercent,
   transformCentralOneCatalog,
   type RawCentralOneItem
@@ -116,5 +117,16 @@ describe('Central One catalog server service', () => {
     const skus = CENTRALONE_STORE_MAP.map((entry) => entry.sku);
     expect(new Set(skus).size).toBe(skus.length);
     expect(skus.length).toBe(102);
+  });
+
+  it('extracts only configured store SKUs to minimize server cache footprint', () => {
+    const subset = extractStoreRawCatalog({
+      items: [
+        { sku: 'C1-UNRELATED', reseller_price: '1.00' },
+        { sku: 'C1-1VV8KDEM', reseller_price: '0.7113' }
+      ]
+    });
+
+    expect(subset.items).toEqual([{ sku: 'C1-1VV8KDEM', reseller_price: '0.7113' }]);
   });
 });

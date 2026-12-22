@@ -1,8 +1,5 @@
 import type { Handler } from '@netlify/functions';
-import {
-  fetchCentralOneCoverage,
-  normalizeCoverageResponse
-} from '../../src/server/centralone-coverage-service.ts';
+import { getCachedCentralOneCoverage } from '../../src/server/centralone-coverage-service.ts';
 
 function jsonResponse(statusCode: number, body: unknown, cacheControl = 'no-store') {
   return {
@@ -26,8 +23,7 @@ export const handler: Handler = async function (event) {
   }
 
   try {
-    const rawCoverage = await fetchCentralOneCoverage(apiKey);
-    const coverage = normalizeCoverageResponse(rawCoverage);
+    const coverage = await getCachedCentralOneCoverage(apiKey);
     return jsonResponse(200, coverage, 'public, max-age=60');
   } catch {
     return jsonResponse(502, { error: 'No se pudo consultar la cobertura' });

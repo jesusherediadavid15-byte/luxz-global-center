@@ -1,5 +1,7 @@
 import { bindBinanceQrImage, copyBinancePayId } from './binance-pay-info';
+import { INITIAL_GAMES } from './catalog-data';
 import { initThemeToggle } from './theme-toggle';
+import { escapeHtml } from './html-escape';
 import { getAccountAccessToken, refreshAccountData } from './account-session';
 import {
   createPurchaseIdempotencyKey,
@@ -11,53 +13,474 @@ import {
   isValidLiveCatalogPayload,
   makeItemKey,
   syncCartItemPrices,
+  type LiveCatalogItem,
   type StoreGame
 } from './catalog-sync';
+import {
+  arsValue,
+  localEquivalent,
+  renderCartView,
+  updateCheckoutBinanceBox,
+  type CartEntry,
+  type LiveRates,
+  type LocalRateCode
+} from './cart-view';
+import {
+  buildOrderSummaryText,
+  collectValidatedPlayerValues,
+  renderPlayerFields
+} from './checkout-ui';
 import { getRequiredCheckoutFields } from './checkout-validation';
-import { clearFieldError, clearFieldErrors, setFieldError } from './form-feedback';
+import { clearFieldError } from './form-feedback';
 import { closePanel, openPanel } from './ui-panel';
 
-const GAMES=[
-{id:'ff',name:'Free Fire',logo:'/images/logos/free-fire.svg',subtitle:'Diamantes, tarjetas y subida de nivel',items:[['110 + bono','0.74','1.290','Diamantes'],['341 + bono','2.21','3.850','Diamantes'],['572 + bono','3.63','6.320','Diamantes'],['1.166 + bono','6.94','12.080','Diamantes'],['2.398 + bono','13.71','23.860','Diamantes'],['6.160 + bono','34.90','60.730','Diamantes'],['Tarjeta básica','0.37','640','Tarjetas'],['Tarjeta semanal','1.57','2.730','Tarjetas'],['Tarjeta mensual','7.29','12.680','Tarjetas'],['Pase Booyah',null,null,'Pases · Próximamente'],['Nivel 6','0.26','450','Subida de nivel'],['Nivel 10','0.42','730','Subida de nivel'],['Nivel 15','0.42','730','Subida de nivel'],['Nivel 20','0.42','730','Subida de nivel'],['Nivel 25','0.42','730','Subida de nivel'],['Nivel 30','0.70','1.220','Subida de nivel']]},
-{id:'roblox',name:'Roblox',logo:'/images/logos/roblox.svg',subtitle:'Robux · categorías +18 y U18 según disponibilidad',items:[['100 Robux +18','0.89','1.550','+18'],['100 Robux U18','0.89','1.550','U18'],['200 Robux +18','1.71','2.980','+18'],['200 Robux U18','1.71','2.980','U18'],['300 Robux +18','2.53','4.400','+18'],['400 Robux +18','3.36','5.850','+18'],['400 Robux U18','3.36','5.850','U18'],['500 Robux +18','4.12','7.170','+18'],['500 Robux U18','4.12','7.170','U18'],['600 Robux +18','5.01','8.720','+18'],['700 Robux +18','5.83','10.140','+18'],['800 Robux +18','6.65','11.570','+18'],['800 Robux U18','6.65','11.570','U18'],['900 Robux +18','7.48','13.020','+18'],['1.000 Robux +18','8.13','14.150','+18'],['1.000 Robux U18','8.13','14.150','U18'],['1.100 Robux +18','9.07','15.780','+18'],['1.200 Robux +18','9.89','17.210','+18'],['1.300 Robux +18','10.71','18.640','+18'],['1.400 Robux +18','11.54','20.080','+18'],['1.500 Robux +18','12.19','21.210','+18'],['1.600 Robux +18','13.19','22.950','+18'],['1.700 Robux +18','14.01','24.380','+18'],['1.700 Robux U18','14.01','24.380','U18'],['1.800 Robux +18','14.83','25.800','+18'],['1.900 Robux +18','15.66','27.250','+18'],['2.000 Robux +18','16.25','28.280','+18'],['2.000 Robux U18','16.25','28.280','U18'],['2.100 Robux +18','17.30','30.100','+18'],['2.200 Robux +18','18.13','31.550','+18'],['2.300 Robux +18','18.95','32.970','+18'],['2.400 Robux +18','19.78','34.420','+18'],['2.500 Robux +18','20.31','35.340','+18'],['2.500 Robux U18','20.31','35.340','U18'],['3.000 Robux +18','24.37','42.400','+18'],['3.500 Robux +18','28.43','49.470','+18'],['4.000 Robux +18','32.49','56.530','+18'],['4.500 Robux +18','36.55','63.600','+18'],['4.500 Robux U18','36.55','63.600','U18'],['5.000 Robux +18','40.61','70.660','+18'],['5.000 Robux U18','40.61','70.660','U18']]},
-{id:'blood',name:'Blood Strike',logo:'/images/logos/blood-strike.svg',subtitle:'Paquetes de Golds',items:[['51 Golds','0.41','710'],['105 Golds','0.73','1.270'],['210 Golds','1.46','2.540'],['320 Golds','2.19','3.810'],['540 Golds','3.64','6.330'],['640 Golds','4.37','7.600'],['645 Golds','4.38','7.620'],['750 Golds','5.09','8.860'],['860 Golds','5.81','10.110'],['965 Golds','6.54','11.380'],['1.100 Golds','7.27','12.650'],['2.260 Golds','14.54','25.300'],['3.360 Golds','21.85','38.020'],['5.800 Golds','36.33','63.210']]},
-{id:'pubg',name:'PUBG Mobile',logo:'/images/logos/pubg-mobile.svg',subtitle:'UC y membresías Prime, en secciones separadas',items:[['60 UC','0.93','1.620'],['325 UC','4.71','8.200'],['660 UC','9.42','16.390'],['1.800 UC','23.51','40.910'],['3.850 UC','46.79','81.410'],['8.100 UC','93.33','162.390'],['Prime 6 meses','5.25','9.140'],['Prime 12 meses','10.50','18.270'],['Prime Plus 6 meses','52.45','91.260'],['Prime Plus 12 meses','105.04','182.770']]},
-{id:'ml',name:'Mobile Legends',logo:'/images/logos/mobile-legends.svg',subtitle:'Paquetes de diamantes Global · requiere Player ID y Zone ID',items:[['112 diamantes','1.56','2.710'],['172 diamantes','2.58','4.490'],['257 diamantes','3.79','6.590'],['275 diamantes','3.95','6.870'],['344 diamantes','5.14','8.940'],['430 diamantes','6.50','11.310'],['565 diamantes','8.10','14.090'],['792 diamantes','11.55','20.100'],['964 diamantes','14.13','24.590'],['1.136 diamantes','16.73','29.110'],['1.498 diamantes','21.78','37.900'],['2.539 diamantes','35.93','62.520'],['3.073 diamantes','43.77','76.160'],['4.032 diamantes','56.79','98.810'],['5.100 diamantes','72.07','125.400']]},
-{id:'delta',name:'Delta Force',logo:'/images/logos/delta-force.svg',subtitle:'Paquetes de Coins Global · entrega mediante PIN',items:[['300 Coins','4.47','7.780'],['420 Coins','6.26','10.890'],['680 Coins','8.93','15.540'],['1.280 Coins','17.86','31.080'],['1.680 Coins','22.32','38.840'],['3.280 Coins','44.63','77.660'],['6.480 Coins','89.26','155.310']]}
-];
-let active='ff',cart=[];let liveRates={VES:null,COP:null,updatedAt:null};const checkoutFieldValues=new Map<string,string>();
-let catalogGames:StoreGame[]=GAMES as StoreGame[];
-let outOfStockKeys=new Set<string>();
-let skuByKey=new Map<string,string>();
-let pendingIdempotencyKey:string|null=null;
-function resetPurchaseAttempt(){pendingIdempotencyKey=null;}
-const $=<T extends HTMLElement=HTMLElement>(s:string):T=>document.querySelector(s) as T;
-const country=$<HTMLSelectElement>('#country'),grid=$<HTMLElement>('#productGrid'),gallery=$<HTMLElement>('#gameGallery'),catalogView=$<HTMLElement>('#gameCatalogView');
-function arsValue(v){return Number(String(v).replace(/\./g,''))}
-function localEquivalent(usd,code){const rate=liveRates[code];if(!rate)return null;const amount=Number(usd)*rate;return code==='VES'?`Bs. ${amount.toLocaleString('es-VE',{maximumFractionDigits:2})}`:`$ ${Math.round(amount).toLocaleString('es-CO')} COP`}
-function money(usd,ars){if(country.value==='AR')return `$${arsValue(ars).toLocaleString('es-AR')} ARS`;if(country.value==='VE')return `${usd} USDT${localEquivalent(usd,'VES')?' · '+localEquivalent(usd,'VES'):''}`;return `${usd} USDT${localEquivalent(usd,'COP')?' · '+localEquivalent(usd,'COP'):''}`}
-async function refreshRates(){try{const response=await fetch('/.netlify/functions/exchange-rates',{cache:'no-store'});if(!response.ok)throw new Error('Cotización temporalmente no disponible');const data=await response.json();liveRates={...liveRates,...data.rates,updatedAt:data.updatedAt};if(!catalogView.hidden)renderProducts();renderCart(false);const note=$('#rateStatus');if(note){const d=new Date(data.updatedAt);note.textContent=`Referencia Binance P2P · actualizada ${d.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})}`}}catch(error){const note=$('#rateStatus');if(note)note.textContent='No se pudo consultar Binance ahora. Se mostrará solo el precio en USDT.'}}
-setInterval(refreshRates,5*60*1000);
-async function refreshCatalog(){try{const response=await fetch('/.netlify/functions/centralone-catalog',{cache:'no-store'});if(!response.ok||!response.headers.get('content-type')?.includes('application/json'))return;const data=await response.json();if(!isValidLiveCatalogPayload(data))return;const applied=applyLiveCatalog(GAMES as StoreGame[],data);catalogGames=applied.games;outOfStockKeys=applied.outOfStockKeys;skuByKey=applied.skuByKey;cart=syncCartItemPrices(cart,catalogGames);if(!catalogView.hidden)renderProducts();renderCart(false)}catch{}}
-setInterval(refreshCatalog,5*60*1000);
-function renderGames(filter=''){const q=filter.trim().toLocaleLowerCase('es');const matches=catalogGames.filter(g=>g.name.toLocaleLowerCase('es').includes(q));gallery.innerHTML=matches.map(g=>`<button class="game-card" data-id="${g.id}" aria-label="Abrir catálogo de ${g.name}" type="button"><span class="game-image"><img src="${g.logo}" alt="" width="160" height="160" loading="lazy"></span><span class="game-card-name">${g.name}</span></button>`).join('')||'<p class="no-games">No encontramos ese juego.</p>';gallery.querySelectorAll<HTMLButtonElement>('.game-card').forEach(b=>b.onclick=()=>openGame(b.dataset.id||''))}
-function scrollTo(element:HTMLElement,block:ScrollLogicalPosition='start'){element.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block})}
-function openGame(id:string){active=id;const g=catalogGames.find(x=>x.id===active);if(!g)return;gallery.hidden=true;$('.game-search').hidden=true;catalogView.hidden=false;$('#gameTitle').textContent=g.name;$('#gameSubtitle').textContent=g.subtitle;$<HTMLImageElement>('#selectedGameLogo').src=g.logo;$<HTMLImageElement>('#selectedGameLogo').alt=g.name;renderProducts();scrollTo(catalogView);$('#gameTitle').focus()}
-function showGames(){catalogView.hidden=true;gallery.hidden=false;$('.game-search').hidden=false;renderGames($<HTMLInputElement>('#gameSearch').value);scrollTo($('#juegos'));$<HTMLInputElement>('#gameSearch').focus()}
-function renderProducts(){const g=catalogGames.find(x=>x.id===active);$('#currencyNote').textContent=country.value==='AR'?'Precios en USDT y ARS':country.value==='VE'?'USDT + equivalente en bolívares':'USDT + equivalente en pesos colombianos';const rateCode=country.value==='VE'?'VES':country.value==='CO'?'COP':null;$('#rateStatus').textContent=country.value==='AR'?'Tasa ARS de referencia: 1 USDT = 1.740 ARS':(rateCode&&liveRates[rateCode]?'Referencia Binance P2P activa':'Consultando tasa Binance P2P…');
-const groups=(g.id==='ff')?['Diamantes','Pases · Próximamente','Tarjetas','Subida de nivel']:(g.id==='pubg')?['UC','Prime']:[...new Set(g.items.map(p=>p[3]||g.name))];
-let html='';groups.forEach(group=>{const rows=g.items.map((p,i)=>({p,i})).filter(x=>g.id==='pubg'?(group==='UC'?x.p[0].includes('UC'):x.p[0].includes('Prime')):(g.id==='ff'?x.p[3]===group:(x.p[3]||g.name)===group));if(!rows.length)return;html+=`<section class="catalog-group"><h4 class="catalog-group-title">${group==='Subida de nivel'?'PAQUETES DE NIVEL':group==='Pases · Próximamente'?'PASES':group.toUpperCase()}</h4>${g.id==='ff'&&group==='Subida de nivel'?'<p class="level-warning"><b>IMPORTANTE:</b> Debes tener el pase de nivel correspondiente para poder realizar la compra. Si no tienes el pase de nivel, la compra no podrá completarse y el saldo utilizado será devuelto a tu saldo de cuenta.</p>':''}<div class="product-grid">${rows.map(({p,i})=>{const unavailable=!p[1]||!p[2];const outOfStock=!unavailable&&outOfStockKeys.has(makeItemKey(g.id,p[0]));const disabled=unavailable||outOfStock;const local=unavailable?'':country.value==='AR'?`$${arsValue(p[2]).toLocaleString('es-AR')} ARS`:rateCode?localEquivalent(p[1],rateCode):null;const sublabel=unavailable?'Próximamente':outOfStock?'Sin stock':(local||(country.value==='AR'?'':'Equivalente local no disponible'));const buttonLabel=unavailable?'Próximamente':outOfStock?'Sin stock':'Comprar';return `<article class="product"><div><div class="product-name">${p[0]}</div><div class="product-type">${p[3]||g.name}</div></div><div class="product-bottom"><div class="price">${unavailable?'Precio por configurar':p[1]+' USDT'}<small>${sublabel}</small></div><button class="add" data-i="${i}" ${disabled?'disabled':''}>${buttonLabel}</button></div></article>`}).join('')}</div></section>`});grid.innerHTML=html;grid.querySelectorAll<HTMLButtonElement>('.add:not(:disabled)').forEach(b=>b.onclick=()=>{const index=Number(b.dataset.i||0);const item=g.items[index];if(!item||!item[1]||!item[2]||outOfStockKeys.has(makeItemKey(g.id,item[0])))return;cart.push({gameId:g.id,game:g.name,item,usd:item[1],ars:item[2]});resetPurchaseAttempt();renderCart();openCart()})}
-function openCart(trigger:HTMLElement=(document.activeElement instanceof HTMLElement?document.activeElement:$('#cartOpen'))){openPanel($('#drawer'),$('#backdrop'),trigger)}function closeCart(){closePanel()}
-function renderCart(resetFeedback=true){ $('#cartCount').textContent=String(cart.length);if(resetFeedback||!cart.length){$('#checkoutStatus').textContent='';$<HTMLTextAreaElement>('#orderFallback').value='';$<HTMLTextAreaElement>('#orderFallback').hidden=true;}$('#cartItems').innerHTML=cart.length?cart.map((x,i)=>{const local=country.value==='AR'?'$'+arsValue(x.ars).toLocaleString('es-AR')+' ARS':country.value==='VE'?localEquivalent(x.usd,'VES'):localEquivalent(x.usd,'COP');return `<div class="cart-line"><span>${x.game} · ${x.item[0]}<small class="cart-local">${x.usd} USDT${local?' · '+local:''}</small></span><b>${country.value==='AR'?'$'+arsValue(x.ars).toLocaleString('es-AR')+' ARS':x.usd+' USDT'}</b><button type="button" data-remove="${i}" aria-label="Quitar ${x.item[0]} de ${x.game}">Quitar</button></div>`}).join(''):'<p class="empty">Todavía no agregaste productos.</p><button class="secondary-btn empty-cart-action" id="emptyCartCatalog" type="button">Volver al catálogo</button>';$('#cartItems').querySelectorAll<HTMLButtonElement>('[data-remove]').forEach(b=>b.onclick=()=>{cart.splice(Number(b.dataset.remove||0),1);resetPurchaseAttempt();renderCart()});$('#emptyCartCatalog')?.addEventListener('click',()=>{closeCart();showGames()});let total=cart.reduce((s,x)=>s+(country.value==='AR'?arsValue(x.ars):Number(x.usd)),0);const totalUsd=cart.reduce((s,x)=>s+Number(x.usd),0);const localTotal=country.value==='VE'?localEquivalent(totalUsd,'VES'):country.value==='CO'?localEquivalent(totalUsd,'COP'):null;$('#total').textContent='Total: '+(country.value==='AR'?'$'+total.toLocaleString('es-AR')+' ARS':totalUsd.toFixed(2)+' USDT'+(localTotal?' · '+localTotal:''));$<HTMLSelectElement>('#checkoutCountry').value=country.value;function renderPaymentOptions(){const pay=$<HTMLSelectElement>('#payment');const previous=pay.value;const options=country.value==='AR'?['Saldo LGC (USDT)','Binance','Mercado Pago (transferencia manual)']:['Saldo LGC (USDT)','Binance'];pay.innerHTML=options.map(opt=>`<option value="${opt}">${opt}</option>`).join('');pay.value=options.includes(previous)?previous:'Binance';updateCheckoutBinanceBox();}renderPaymentOptions();playerFields()}
-function playerFields(){const activeGames=new Set(cart.map(item=>item.game));let html='';if(activeGames.has('Free Fire'))html+='<label class="field">UID de Free Fire<input id="ffUid" name="ff-uid" autocomplete="off" placeholder="Tu UID de Free Fire…" required></label>';if(activeGames.has('PUBG Mobile'))html+='<label class="field">UID de PUBG Mobile<input id="pubgUid" name="pubg-uid" autocomplete="off" placeholder="Tu UID de PUBG Mobile…" required></label>';if(activeGames.has('Blood Strike'))html+='<label class="field">UID de Blood Strike<input id="bloodUid" name="blood-uid" autocomplete="off" placeholder="Tu UID de Blood Strike…" required></label>';if(activeGames.has('Delta Force'))html+='<label class="field">PIN de Delta Force<input id="deltaPin" name="delta-pin" autocomplete="off" placeholder="Tu PIN de Delta Force…" required></label>';if(activeGames.has('Mobile Legends'))html+='<label class="field">Player ID<input id="playerId" name="player-id" autocomplete="off" placeholder="Tu Player ID…" required></label><label class="field">Zone ID<input id="zoneId" name="zone-id" autocomplete="off" placeholder="Tu Zone ID…" required></label>';if(activeGames.has('Roblox'))html+='<div class="roblox-warning"><b>Roblox · Datos de tu cuenta</b><p>Selecciona tu categoría de edad y escribe tu usuario exacto.</p></div><label class="field">Categoría de edad<select id="robloxAge" name="roblox-age" required><option value="">Selecciona +18 o U18</option><option value="+18">+18</option><option value="U18">U18 (menor de 18)</option></select></label><label class="field">Nombre de usuario de Roblox<input id="robloxUsername" name="roblox-username" autocomplete="off" spellcheck="false" placeholder="Usuario exacto de Roblox…" required></label><label class="field roblox-check"><input type="checkbox" id="roblox2fa" name="roblox-2fa" required> Confirmo que tengo la verificación en dos pasos activa</label>';const container=$('#playerFields');container.innerHTML=html;container.querySelectorAll<HTMLInputElement|HTMLSelectElement>('input,select').forEach(input=>{const saved=checkoutFieldValues.get(input.id);if(saved!==undefined){if(input instanceof HTMLInputElement&&input.type==='checkbox')input.checked=saved==='true';else input.value=saved}else checkoutFieldValues.set(input.id,input instanceof HTMLInputElement&&input.type==='checkbox'?String(input.checked):input.value);});}
-$('#playerFields').addEventListener('input',event=>{if(event.target instanceof HTMLElement){clearFieldError(event.target);if(event.target instanceof HTMLInputElement||event.target instanceof HTMLSelectElement)checkoutFieldValues.set(event.target.id,event.target instanceof HTMLInputElement&&event.target.type==='checkbox'?String(event.target.checked):event.target.value)}});
-$('#playerFields').addEventListener('change',event=>{if(event.target instanceof HTMLElement){clearFieldError(event.target);if(event.target instanceof HTMLInputElement||event.target instanceof HTMLSelectElement)checkoutFieldValues.set(event.target.id,event.target instanceof HTMLInputElement&&event.target.type==='checkbox'?String(event.target.checked):event.target.value)}});
-function updateCheckoutBinanceBox(){const box=document.getElementById('checkoutBinanceBox');const pay=$<HTMLSelectElement>('#payment');const payBtn=document.getElementById('payWithWallet');const copyBtn=document.getElementById('copyOrder');if(box&&pay)box.hidden=pay.value!=='Binance';if(payBtn&&copyBtn&&pay){const isWallet=pay.value==='Saldo LGC (USDT)';payBtn.hidden=!isWallet;copyBtn.hidden=isWallet;}}
-function collectValidatedPlayerValues():Map<string,string>|null{const status=$<HTMLElement>('#checkoutStatus');clearFieldErrors($('#playerFields'));const fields=getRequiredCheckoutFields(cart.map(item=>item.game));const values=new Map<string,string>();for(const field of fields){const input=document.getElementById(field.id) as HTMLInputElement|HTMLSelectElement|null;if(!input){status.textContent=`No se encontró el campo de ${field.label}. Actualiza la página y vuelve a intentarlo.`;return null}const value=input instanceof HTMLInputElement&&input.type==='checkbox'?(input.checked?'confirmed':''):input.value.trim();if(!value){setFieldError(input,field.id==='roblox2fa'?'Confirma que tienes la verificación en dos pasos activa.':`Completa ${field.label} para continuar.`);return null}values.set(field.id,value)}return values}
-document.getElementById('payWithWallet')?.addEventListener('click',async()=>{const status=$<HTMLElement>('#checkoutStatus'),button=document.getElementById('payWithWallet') as HTMLButtonElement|null;status.textContent='';if(!cart.length){status.textContent='Agrega al menos un producto y vuelve a intentarlo.';return}const values=collectValidatedPlayerValues();if(!values)return;const accessToken=await getAccountAccessToken();if(!accessToken){status.textContent='Inicia sesión en Mi cuenta para pagar con tu saldo LGC.';return}if(!skuByKey.size)await refreshCatalog();const items:WalletPurchaseItemInput[]=[];for(const entry of cart){const gameId=entry.gameId||catalogGames.find(g=>g.name===entry.game)?.id||'';const sku=skuByKey.get(makeItemKey(gameId,entry.item[0]));if(!sku){status.textContent=`No se pudo resolver el SKU de ${entry.game} · ${entry.item[0]}. Intenta recargar la página.`;return}const fields=getRequiredCheckoutFields([entry.game]);const playerData:Record<string,string>={};for(const f of fields){playerData[f.id]=values.get(f.id)||'';}items.push({sku,playerData})}if(!pendingIdempotencyKey)pendingIdempotencyKey=createPurchaseIdempotencyKey();if(button){button.disabled=true;button.textContent='Procesando pago…';}status.textContent='Validando precios y descontando tu saldo…';try{const outcome=await submitWalletPurchase(accessToken,{idempotencyKey:pendingIdempotencyKey,items});if(outcome.ok){cart=[];resetPurchaseAttempt();renderCart(false);status.textContent='✅ '+outcome.message;await refreshAccountData();}else{status.textContent=outcome.message;}}finally{if(button){button.disabled=false;button.textContent='Pagar con saldo LGC';}}});
-bindBinanceQrImage(document.getElementById('checkoutBinanceQr') as HTMLImageElement|null,document.getElementById('checkoutBinanceQrFallback'));
-document.getElementById('copyCheckoutBinanceId')?.addEventListener('click',event=>copyBinancePayId(event.currentTarget as HTMLButtonElement));
-document.getElementById('openWalletFromCheckout')?.addEventListener('click',()=>{closeCart();document.getElementById('accountOpen')?.click();});
-$('#cartOpen').onclick=()=>openCart();$('#cartClose').onclick=closeCart;country.onchange=()=>{if(!catalogView.hidden)renderProducts();renderCart()};$('#checkoutCountry').onchange=()=>{country.value=$<HTMLSelectElement>('#checkoutCountry').value;if(!catalogView.hidden)renderProducts();renderCart()};$('#payment').onchange=updateCheckoutBinanceBox;
-$('#copyOrder').onclick=async()=>{const status=$<HTMLElement>('#checkoutStatus'),fallback=$<HTMLTextAreaElement>('#orderFallback'),button=$<HTMLButtonElement>('#copyOrder');status.textContent='';fallback.hidden=true;clearFieldErrors($('#playerFields'));if(!cart.length){status.textContent='Agrega al menos un producto y vuelve a intentarlo.';return}const fields=getRequiredCheckoutFields(cart.map(item=>item.game));const values=new Map<string,string>();for(const field of fields){const input=document.getElementById(field.id) as HTMLInputElement|HTMLSelectElement|null;if(!input){status.textContent=`No se encontró el campo de ${field.label}. Actualiza la página y vuelve a intentarlo.`;return}const value=input instanceof HTMLInputElement&&input.type==='checkbox'?(input.checked?'confirmed':''):input.value.trim();if(!value){setFieldError(input,field.id==='roblox2fa'?'Confirma que tienes la verificación en dos pasos activa.':`Completa ${field.label} para continuar.`);return}values.set(field.id,value)}const lines=cart.map(item=>{const local=country.value==='AR'?'$'+item.ars+' ARS':country.value==='VE'?localEquivalent(item.usd,'VES'):localEquivalent(item.usd,'COP');return `${item.game} - ${item.item[0]} - ${item.usd} USDT${local?' / '+local:''}`}).join('\n');const extra=fields.map(field=>`\n${field.label}: ${field.id==='roblox2fa'?'Confirmada por el cliente':values.get(field.id)}`).join('');const order=`PEDIDO LUXZ GLOBAL CENTER\nPaís: ${country.options[country.selectedIndex].text}\n${lines}${extra}\nMétodo elegido: ${$<HTMLSelectElement>('#payment').value}\n\nPendiente de confirmación de pago e instrucciones oficiales.`;button.disabled=true;button.textContent='Copiando…';try{await navigator.clipboard.writeText(order);status.textContent='Resumen copiado. Recuerda: todavía no es un pago ni una recarga.'}catch{fallback.value=order;fallback.hidden=false;fallback.focus();fallback.select();status.textContent='No se pudo copiar automáticamente. El resumen está seleccionado para que uses la opción Copiar de tu dispositivo.'}finally{button.disabled=false;button.textContent='Copiar resumen del pedido'}};
-$('#backGames').onclick=showGames;$('#gameSearch').oninput=e=>renderGames((e.target as HTMLInputElement).value);$('#gameSearchButton').onclick=()=>{renderGames($<HTMLInputElement>('#gameSearch').value);scrollTo(gallery,'nearest')};$('#gameSearch').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('#gameSearchButton').click()}};initThemeToggle();renderGames();renderCart();refreshRates();refreshCatalog();
+const REFRESH_INTERVAL_MS = 5 * 60 * 1000;
+
+let active = 'ff';
+let cart: CartEntry[] = [];
+let liveRates: LiveRates = { ARS: null, VES: null, COP: null, updatedAt: null };
+const checkoutFieldValues = new Map<string, string>();
+let catalogGames: StoreGame[] = INITIAL_GAMES;
+let outOfStockKeys = new Set<string>();
+let skuByKey = new Map<string, string>();
+let pendingIdempotencyKey: string | null = null;
+
+function resetPurchaseAttempt(): void {
+  pendingIdempotencyKey = null;
+}
+
+const $ = <T extends HTMLElement = HTMLElement>(selector: string): T =>
+  document.querySelector(selector) as T;
+
+const country = $<HTMLSelectElement>('#country');
+const grid = $<HTMLElement>('#productGrid');
+const gallery = $<HTMLElement>('#gameGallery');
+const catalogView = $<HTMLElement>('#gameCatalogView');
+
+function rebuildArsPrices(): void {
+  if (!liveRates.ARS) return;
+  const liveItems: LiveCatalogItem[] = skuByKey.size
+    ? catalogGames.flatMap((game) =>
+        game.items
+          .filter((tuple): tuple is [string, string, string | null, string?] => Boolean(tuple[1]))
+          .map((tuple) => {
+            const key = makeItemKey(game.id, tuple[0]);
+            return {
+              sku: skuByKey.get(key),
+              gameId: game.id,
+              name: tuple[0],
+              priceUsdt: Number(tuple[1]),
+              inStock: !outOfStockKeys.has(key)
+            };
+          })
+      )
+    : [];
+  catalogGames = applyLiveCatalog(INITIAL_GAMES, { items: liveItems }, liveRates.ARS).games;
+  cart = syncCartItemPrices(cart, catalogGames);
+}
+
+async function refreshRates(): Promise<void> {
+  try {
+    const response = await fetch('/.netlify/functions/exchange-rates', { cache: 'no-store' });
+    if (!response.ok) throw new Error('Cotización temporalmente no disponible');
+    const data = (await response.json()) as {
+      rates?: Partial<Record<'ARS' | 'VES' | 'COP', number | null>>;
+      updatedAt?: string;
+    };
+    liveRates = { ...liveRates, ...data.rates, updatedAt: data.updatedAt ?? null };
+    rebuildArsPrices();
+    if (!catalogView.hidden) renderProducts();
+    renderCart(false);
+
+    const note = $('#rateStatus');
+    if (note && data.updatedAt) {
+      const updated = new Date(data.updatedAt);
+      note.textContent = `Referencia Binance P2P · actualizada ${updated.toLocaleTimeString(
+        'es-AR',
+        { hour: '2-digit', minute: '2-digit' }
+      )}`;
+    }
+  } catch {
+    const note = $('#rateStatus');
+    if (note) note.textContent = 'No se pudo consultar Binance ahora. Se mostrará solo el precio en USDT.';
+  }
+}
+
+async function refreshCatalog(): Promise<void> {
+  try {
+    const response = await fetch('/.netlify/functions/centralone-catalog', { cache: 'no-store' });
+    if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) return;
+    const data: unknown = await response.json();
+    if (!isValidLiveCatalogPayload(data)) return;
+
+    const applied = applyLiveCatalog(INITIAL_GAMES, data, liveRates.ARS ?? undefined);
+    catalogGames = applied.games;
+    outOfStockKeys = applied.outOfStockKeys;
+    skuByKey = applied.skuByKey;
+    cart = syncCartItemPrices(cart, catalogGames);
+    if (!catalogView.hidden) renderProducts();
+    renderCart(false);
+  } catch {
+    // Keep existing snapshot when catalog endpoint is unavailable.
+  }
+}
+
+function renderGames(filter = ''): void {
+  const query = filter.trim().toLocaleLowerCase('es');
+  const matches = catalogGames.filter((game) => game.name.toLocaleLowerCase('es').includes(query));
+  gallery.innerHTML = matches.length
+    ? matches
+        .map(
+          (game) =>
+            `<button class="game-card" data-id="${escapeHtml(game.id)}" aria-label="Abrir catálogo de ${escapeHtml(game.name)}" type="button">` +
+            `<span class="game-image"><img src="${escapeHtml(game.logo)}" alt="" width="160" height="160" loading="lazy"></span>` +
+            `<span class="game-card-name">${escapeHtml(game.name)}</span>` +
+            `</button>`
+        )
+        .join('')
+    : '<p class="no-games">No encontramos ese juego.</p>';
+
+  gallery.querySelectorAll<HTMLButtonElement>('.game-card').forEach((button) => {
+    button.onclick = () => openGame(button.dataset.id ?? '');
+  });
+}
+
+function scrollToElement(element: HTMLElement, block: ScrollLogicalPosition = 'start'): void {
+  element.scrollIntoView({
+    behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    block
+  });
+}
+
+function openGame(id: string): void {
+  active = id;
+  const game = catalogGames.find((entry) => entry.id === active);
+  if (!game) return;
+  gallery.hidden = true;
+  $('.game-search').hidden = true;
+  catalogView.hidden = false;
+  $('#gameTitle').textContent = game.name;
+  $('#gameSubtitle').textContent = game.subtitle;
+  const logo = $<HTMLImageElement>('#selectedGameLogo');
+  logo.src = game.logo;
+  logo.alt = game.name;
+  renderProducts();
+  scrollToElement(catalogView);
+  $('#gameTitle').focus();
+}
+
+function showGames(): void {
+  catalogView.hidden = true;
+  gallery.hidden = false;
+  $('.game-search').hidden = false;
+  renderGames($<HTMLInputElement>('#gameSearch').value);
+  scrollToElement($('#juegos'));
+  $<HTMLInputElement>('#gameSearch').focus();
+}
+
+function renderProducts(): void {
+  const game = catalogGames.find((entry) => entry.id === active);
+  if (!game) return;
+
+  $('#currencyNote').textContent =
+    country.value === 'AR'
+      ? 'Precios en USDT y ARS'
+      : country.value === 'VE'
+        ? 'USDT + equivalente en bolívares'
+        : 'USDT + equivalente en pesos colombianos';
+
+  const rateCode: LocalRateCode | null =
+    country.value === 'VE' ? 'VES' : country.value === 'CO' ? 'COP' : null;
+
+  $('#rateStatus').textContent =
+    country.value === 'AR'
+      ? liveRates.ARS
+        ? `Referencia Binance P2P: 1 USDT = ${Math.round(liveRates.ARS).toLocaleString('es-AR')} ARS`
+        : 'Tasa ARS de referencia: 1 USDT = 1.740 ARS'
+      : rateCode && liveRates[rateCode]
+        ? 'Referencia Binance P2P activa'
+        : 'Consultando tasa Binance P2P…';
+
+  const groups =
+    game.id === 'ff'
+      ? ['Diamantes', 'Pases · Próximamente', 'Tarjetas', 'Subida de nivel']
+      : game.id === 'pubg'
+        ? ['UC', 'Prime']
+        : [...new Set(game.items.map((item) => item[3] ?? game.name))];
+
+  grid.innerHTML = groups
+    .map((group) => {
+      const rows = game.items
+        .map((item, index) => ({ p: item, i: index }))
+        .filter(({ p }) =>
+          game.id === 'pubg'
+            ? group === 'UC'
+              ? p[0].includes('UC')
+              : p[0].includes('Prime')
+            : game.id === 'ff'
+              ? p[3] === group
+              : (p[3] ?? game.name) === group
+        );
+      if (!rows.length) return '';
+
+      const title =
+        group === 'Subida de nivel'
+          ? 'PAQUETES DE NIVEL'
+          : group === 'Pases · Próximamente'
+            ? 'PASES'
+            : group.toUpperCase();
+      const warning =
+        game.id === 'ff' && group === 'Subida de nivel'
+          ? '<p class="level-warning"><b>IMPORTANTE:</b> Debes tener el pase de nivel correspondiente para poder realizar la compra. Si no tienes el pase de nivel, la compra no podrá completarse y el saldo utilizado será devuelto a tu saldo de cuenta.</p>'
+          : '';
+
+      const cards = rows
+        .map(({ p, i }) => {
+          const unavailable = !p[1] || !p[2];
+          const outOfStock = !unavailable && outOfStockKeys.has(makeItemKey(game.id, p[0]));
+          const local = unavailable
+            ? ''
+            : country.value === 'AR'
+              ? `$${arsValue(p[2]).toLocaleString('es-AR')} ARS`
+              : rateCode && p[1]
+                ? localEquivalent(p[1], rateCode, liveRates)
+                : null;
+          const sublabel = unavailable
+            ? 'Próximamente'
+            : outOfStock
+              ? 'Sin stock'
+              : local ?? (country.value === 'AR' ? '' : 'Equivalente local no disponible');
+          const buttonLabel = unavailable ? 'Próximamente' : outOfStock ? 'Sin stock' : 'Comprar';
+          const priceLabel = unavailable ? 'Precio por configurar' : `${escapeHtml(p[1])} USDT`;
+
+          return (
+            `<article class="product">` +
+            `<div><div class="product-name">${escapeHtml(p[0])}</div>` +
+            `<div class="product-type">${escapeHtml(p[3] ?? game.name)}</div></div>` +
+            `<div class="product-bottom">` +
+            `<div class="price">${priceLabel}<small>${escapeHtml(sublabel)}</small></div>` +
+            `<button class="add" data-i="${i}" ${unavailable || outOfStock ? 'disabled' : ''}>${buttonLabel}</button>` +
+            `</div></article>`
+          );
+        })
+        .join('');
+
+      return `<section class="catalog-group"><h4 class="catalog-group-title">${escapeHtml(title)}</h4>${warning}<div class="product-grid">${cards}</div></section>`;
+    })
+    .join('');
+
+  grid.querySelectorAll<HTMLButtonElement>('.add:not(:disabled)').forEach((button) => {
+    button.onclick = () => {
+      const index = Number(button.dataset.i ?? 0);
+      const item = game.items[index];
+      if (!item || !item[1] || !item[2] || outOfStockKeys.has(makeItemKey(game.id, item[0]))) return;
+      cart.push({ gameId: game.id, game: game.name, item, usd: item[1], ars: item[2] });
+      resetPurchaseAttempt();
+      renderCart();
+      openCart();
+    };
+  });
+}
+
+function openCart(
+  trigger: HTMLElement = document.activeElement instanceof HTMLElement
+    ? document.activeElement
+    : $('#cartOpen')
+): void {
+  openPanel($('#drawer'), $('#backdrop'), trigger);
+}
+
+function closeCart(): void {
+  closePanel();
+}
+
+function renderCart(resetFeedback = true): void {
+  renderCartView({
+    cart,
+    countryCode: country.value,
+    rates: liveRates,
+    resetFeedback,
+    onRemove: (index) => {
+      cart.splice(index, 1);
+      resetPurchaseAttempt();
+      renderCart();
+    },
+    onBrowseCatalog: () => {
+      closeCart();
+      showGames();
+    }
+  });
+  renderPlayerFields($('#playerFields'), cart, checkoutFieldValues);
+}
+
+function handlePlayerFieldEvent(event: Event): void {
+  if (!(event.target instanceof HTMLElement)) return;
+  clearFieldError(event.target);
+  if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) {
+    checkoutFieldValues.set(
+      event.target.id,
+      event.target instanceof HTMLInputElement && event.target.type === 'checkbox'
+        ? String(event.target.checked)
+        : event.target.value
+    );
+  }
+}
+
+$('#playerFields').addEventListener('input', handlePlayerFieldEvent);
+$('#playerFields').addEventListener('change', handlePlayerFieldEvent);
+
+document.getElementById('payWithWallet')?.addEventListener('click', async () => {
+  const status = $<HTMLElement>('#checkoutStatus');
+  const button = document.getElementById('payWithWallet') as HTMLButtonElement | null;
+  status.textContent = '';
+
+  if (!cart.length) {
+    status.textContent = 'Agrega al menos un producto y vuelve a intentarlo.';
+    return;
+  }
+
+  const values = collectValidatedPlayerValues(cart, $('#playerFields'), status);
+  if (!values) return;
+
+  const accessToken = await getAccountAccessToken();
+  if (!accessToken) {
+    status.textContent = 'Inicia sesión en Mi cuenta para pagar con tu saldo LGC.';
+    return;
+  }
+
+  if (!skuByKey.size) await refreshCatalog();
+
+  const items: WalletPurchaseItemInput[] = [];
+  for (const entry of cart) {
+    const gameId = entry.gameId || catalogGames.find((g) => g.name === entry.game)?.id || '';
+    const sku = skuByKey.get(makeItemKey(gameId, entry.item[0]));
+    if (!sku) {
+      status.textContent = `No se pudo resolver el SKU de ${entry.game} · ${entry.item[0]}. Intenta recargar la página.`;
+      return;
+    }
+    const playerData: Record<string, string> = {};
+    for (const field of getRequiredCheckoutFields([entry.game])) {
+      playerData[field.id] = values.get(field.id) ?? '';
+    }
+    items.push({ sku, playerData });
+  }
+
+  if (!pendingIdempotencyKey) pendingIdempotencyKey = createPurchaseIdempotencyKey();
+  if (button) {
+    button.disabled = true;
+    button.textContent = 'Procesando pago…';
+  }
+  status.textContent = 'Validando precios y descontando tu saldo…';
+
+  try {
+    const outcome = await submitWalletPurchase(accessToken, {
+      idempotencyKey: pendingIdempotencyKey,
+      items
+    });
+    if (outcome.ok) {
+      cart = [];
+      resetPurchaseAttempt();
+      renderCart(false);
+      status.textContent = `✅ ${outcome.message}`;
+      await refreshAccountData();
+    } else {
+      status.textContent = outcome.message;
+    }
+  } finally {
+    if (button) {
+      button.disabled = false;
+      button.textContent = 'Pagar con saldo LGC';
+    }
+  }
+});
+
+bindBinanceQrImage(
+  document.getElementById('checkoutBinanceQr') as HTMLImageElement | null,
+  document.getElementById('checkoutBinanceQrFallback')
+);
+document.getElementById('copyCheckoutBinanceId')?.addEventListener('click', (event) => {
+  void copyBinancePayId(event.currentTarget as HTMLButtonElement);
+});
+document.getElementById('openWalletFromCheckout')?.addEventListener('click', () => {
+  closeCart();
+  document.getElementById('accountOpen')?.click();
+});
+
+$('#cartOpen').onclick = () => openCart();
+$('#cartClose').onclick = closeCart;
+country.onchange = () => {
+  if (!catalogView.hidden) renderProducts();
+  renderCart();
+};
+$<HTMLSelectElement>('#checkoutCountry').onchange = () => {
+  country.value = $<HTMLSelectElement>('#checkoutCountry').value;
+  if (!catalogView.hidden) renderProducts();
+  renderCart();
+};
+$<HTMLSelectElement>('#payment').onchange = updateCheckoutBinanceBox;
+
+$<HTMLButtonElement>('#copyOrder').onclick = async () => {
+  const status = $<HTMLElement>('#checkoutStatus');
+  const fallback = $<HTMLTextAreaElement>('#orderFallback');
+  const button = $<HTMLButtonElement>('#copyOrder');
+  status.textContent = '';
+  fallback.hidden = true;
+
+  if (!cart.length) {
+    status.textContent = 'Agrega al menos un producto y vuelve a intentarlo.';
+    return;
+  }
+
+  const values = collectValidatedPlayerValues(cart, $('#playerFields'), status);
+  if (!values) return;
+
+  const order = buildOrderSummaryText({
+    cart,
+    countryCode: country.value,
+    countryLabel: country.options[country.selectedIndex]?.text ?? country.value,
+    paymentMethod: $<HTMLSelectElement>('#payment').value,
+    values,
+    rates: liveRates
+  });
+
+  button.disabled = true;
+  button.textContent = 'Copiando…';
+  try {
+    await navigator.clipboard.writeText(order);
+    status.textContent = 'Resumen copiado. Recuerda: todavía no es un pago ni una recarga.';
+  } catch {
+    fallback.value = order;
+    fallback.hidden = false;
+    fallback.focus();
+    fallback.select();
+    status.textContent =
+      'No se pudo copiar automáticamente. El resumen está seleccionado para que uses la opción Copiar de tu dispositivo.';
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Copiar resumen del pedido';
+  }
+};
+
+$('#backGames').onclick = showGames;
+$<HTMLInputElement>('#gameSearch').oninput = (event) => {
+  renderGames((event.target as HTMLInputElement).value);
+};
+$('#gameSearchButton').onclick = () => {
+  renderGames($<HTMLInputElement>('#gameSearch').value);
+  scrollToElement(gallery, 'nearest');
+};
+$<HTMLInputElement>('#gameSearch').onkeydown = (event) => {
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    $('#gameSearchButton').click();
+  }
+};
+
+setInterval(() => void refreshRates(), REFRESH_INTERVAL_MS);
+setInterval(() => void refreshCatalog(), REFRESH_INTERVAL_MS);
+
+initThemeToggle();
+renderGames();
+renderCart();
+void refreshRates();
+void refreshCatalog();

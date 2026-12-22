@@ -29,6 +29,37 @@
 @media(max-width:700px){#productGrid>.catalog-group>.product-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;}}
 
 .wallet-code-box{display:grid;gap:8px;background:#102d43;border:1px solid #63b9df;border-radius:12px;padding:15px;color:#eaf8ff}.wallet-code-box span,.wallet-code-box small{font-size:12px;color:#b8d9eb}.wallet-code-box strong{font:700 25px Orbitron,monospace;letter-spacing:2px;color:#8fe3ff}.wallet-code-box p{font-size:12px;line-height:1.5;margin:0;color:#d7eaf5}
+.wallet-code-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.wallet-code-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.wallet-code-countdown{font-weight:700;color:#f5d77b!important;font-variant-numeric:tabular-nums}
+.wallet-code-countdown.expired{color:#ff9ba8!important}
+html[data-theme="light"] .wallet-code-countdown{color:#8a5e00!important}
+html[data-theme="light"] .wallet-code-countdown.expired{color:#b0213c!important}
+.notices-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.notices-head h3{margin:0}
+.tab-badge{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;margin-left:5px;border-radius:999px;font-size:11px;font-weight:800;line-height:1;background:#ff6b81;color:#fff}
+.account-row.unread{border-color:#63b9df;background:#16304b}
+html[data-theme="light"] .account-row.unread{border-color:#0b6ea3;background:#e4f2fc}
+.admin-row-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.admin-row-actions button{padding:7px 11px;font-size:12px}
+.btn-danger{border-color:#ff8f9e!important;color:#ffd0d5!important}
+.btn-danger:hover{background:#7d2134!important}
+html[data-theme="light"] .btn-danger{border-color:#c63b54!important;color:#9d1e37!important;background:#fff0f3!important}
+html[data-theme="light"] .btn-danger:hover{background:#ffd9e1!important}
+.admin-kpi-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.admin-kpi{display:grid;gap:4px;background:linear-gradient(145deg,#152a43,#101f33);border:1px solid #355874;border-radius:12px;padding:12px}
+.admin-kpi-label{font-size:11px;color:#b7cbd9}
+.admin-kpi-value{font:700 18px Orbitron,monospace;color:#8fe3c0;overflow-wrap:anywhere}
+.admin-kpi-sub{font-size:11px;color:#95b3c7}
+.admin-user-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.admin-user-balance{font:700 15px Orbitron,monospace;color:#8fe3ff;white-space:nowrap}
+.admin-empty{grid-column:1/-1;margin:0;color:var(--muted);font-size:12px}
+html[data-theme="light"] .admin-kpi{background:#fff;border-color:#b7cede}
+html[data-theme="light"] .admin-kpi-label,
+html[data-theme="light"] .admin-kpi-sub{color:#466277}
+html[data-theme="light"] .admin-kpi-value{color:#0b6e4f}
+html[data-theme="light"] .admin-user-balance{color:#0b6ea3}
+@media(max-width:480px){.admin-kpi-grid{grid-template-columns:minmax(0,1fr)}}
 .binance-pay-card{display:grid;gap:10px;background:#0c2235;border:1px solid #4ca3cf;border-radius:12px;padding:12px;color:#eaf8ff}
 .binance-qr-frame{display:grid;place-items:center;background:#091826;border:1px dashed rgba(143,227,255,.35);border-radius:10px;padding:10px;min-height:92px;text-align:center}
 .binance-qr-img{width:160px;height:160px;object-fit:contain;border-radius:8px;background:#fff;padding:6px}

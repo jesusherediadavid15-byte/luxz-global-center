@@ -7,6 +7,13 @@ import {
   type BinanceCredentials
 } from './binance-pay-service.ts';
 import {
+  extractBearerToken,
+  validateRequestOrigin,
+  type HeaderMap
+} from './origin-guard.ts';
+import { buildRateLimitKey, checkRateLimit } from './rate-limiter.ts';
+import { createRedisClientFromEnv, type RedisClient } from './redis-client.ts';
+import {
   SupabaseAdminError,
   approveBinanceDeposit,
   findDepositByCode,
@@ -16,7 +23,7 @@ import {
 
 export type VerifyDepositRequest = {
   httpMethod: string;
-  headers: Record<string, string | undefined>;
+  headers: HeaderMap;
   body?: string | null;
 };
 
@@ -29,6 +36,8 @@ export type VerifyDepositResponse = {
 export type VerifyDepositEnv = {
   binance: BinanceCredentials | null;
   supabase: SupabaseAdminConfig | null;
+  originEnv?: Record<string, string | undefined>;
+  redis?: RedisClient | null;
 };
 
 export type VerifyDepositDeps = {
@@ -36,6 +45,7 @@ export type VerifyDepositDeps = {
   findDeposit: typeof findDepositByCode;
   fetchTransactions: typeof fetchBinancePayTransactions;
   approveDeposit: typeof approveBinanceDeposit;
+  rateLimit?: typeof checkRateLimit;
 };
 
 const defaultDeps: VerifyDepositDeps = {
@@ -58,20 +68,6 @@ function respond(statusCode: number, payload: unknown): VerifyDepositResponse {
   };
 }
 
-function getHeader(headers: Record<string, string | undefined>, name: string): string {
-  const lower = name.toLowerCase();
-  for (const [key, value] of Object.entries(headers)) {
-    if (key.toLowerCase() === lower && typeof value === 'string') return value;
-  }
-  return '';
-}
-
-function extractBearerToken(headers: Record<string, string | undefined>): string | null {
-  const auth = getHeader(headers, 'authorization').trim();
-  const match = auth.match(/^Bearer\s+(\S+)$/i);
-  return match ? match[1] : null;
-}
-
 export function readVerifyDepositEnv(env: Record<string, string | undefined>): VerifyDepositEnv {
   const apiKey = env.BINANCE_API_KEY?.trim() ?? '';
   const apiSecret = env.BINANCE_API_SECRET?.trim() ?? '';
@@ -81,7 +77,14 @@ export function readVerifyDepositEnv(env: Record<string, string | undefined>): V
 
   return {
     binance: apiKey && apiSecret ? { apiKey, apiSecret } : null,
-    supabase: url && publishableKey && serviceRoleKey ? { url, publishableKey, serviceRoleKey } : null
+    supabase: url && publishableKey && serviceRoleKey ? { url, publishableKey, serviceRoleKey } : null,
+    originEnv: {
+      URL: env.URL,
+      DEPLOY_PRIME_URL: env.DEPLOY_PRIME_URL,
+      SITE_URL: env.SITE_URL,
+      ALLOWED_ORIGINS: env.ALLOWED_ORIGINS
+    },
+    redis: createRedisClientFromEnv(env)
   };
 }
 
@@ -92,6 +95,11 @@ export async function handleVerifyBinanceDeposit(
 ): Promise<VerifyDepositResponse> {
   if (request.httpMethod !== 'POST') {
     return respond(405, { error: 'Método no permitido.' });
+  }
+
+  const originCheck = validateRequestOrigin(request.headers, env.originEnv);
+  if (!originCheck.allowed) {
+    return respond(403, { error: originCheck.reason ?? 'Origen no permitido.' });
   }
 
   if (!env.binance || !env.supabase) {
@@ -123,6 +131,22 @@ export async function handleVerifyBinanceDeposit(
     const user = await deps.verifyUserToken(env.supabase, accessToken);
     if (!user) {
       return respond(401, { error: 'Tu sesión expiró. Inicia sesión nuevamente.' });
+    }
+
+    const rateLimiter = deps.rateLimit ?? checkRateLimit;
+    const rl = await rateLimiter(buildRateLimitKey('verify-binance', request.headers, user.id), {
+      limit: 10,
+      windowSeconds: 60,
+      redis: env.redis
+    });
+    if (!rl.allowed) {
+      return {
+        statusCode: 429,
+        headers: { ...RESPONSE_HEADERS, 'Retry-After': String(rl.retryAfterSeconds) },
+        body: JSON.stringify({
+          error: `Demasiadas verificaciones seguidas. Espera ${rl.retryAfterSeconds} segundos y vuelve a intentar.`
+        })
+      };
     }
 
     const deposit = await deps.findDeposit(env.supabase, depositCode);

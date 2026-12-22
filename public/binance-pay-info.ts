@@ -20,21 +20,34 @@ export function bindBinanceQrImage(img: HTMLImageElement | null, fallback: HTMLE
   }
 }
 
-export async function copyBinancePayId(button: HTMLButtonElement | null): Promise<boolean> {
-  const original = button?.textContent ?? '';
+export async function copyTextWithFeedback(
+  text: string,
+  button: HTMLButtonElement | null,
+  options?: { copiedLabel?: string; defaultLabel?: string; fallbackLabel?: string }
+): Promise<boolean> {
+  const defaultLabel = options?.defaultLabel ?? button?.textContent ?? 'Copiar';
+  const copiedLabel = options?.copiedLabel ?? 'Copiado';
   try {
-    await navigator.clipboard.writeText(BINANCE_PAY_ID);
+    await navigator.clipboard.writeText(text);
     if (button) {
-      button.textContent = 'ID copiado';
+      button.textContent = copiedLabel;
       setTimeout(() => {
-        if (button.isConnected) button.textContent = original || 'Copiar ID';
+        if (button.isConnected) button.textContent = defaultLabel;
       }, 1800);
     }
     return true;
   } catch {
     if (button) {
-      button.textContent = `ID: ${BINANCE_PAY_ID}`;
+      button.textContent = options?.fallbackLabel ?? text;
     }
     return false;
   }
+}
+
+export async function copyBinancePayId(button: HTMLButtonElement | null): Promise<boolean> {
+  return copyTextWithFeedback(BINANCE_PAY_ID, button, {
+    copiedLabel: 'ID copiado',
+    defaultLabel: 'Copiar ID',
+    fallbackLabel: `ID: ${BINANCE_PAY_ID}`
+  });
 }
