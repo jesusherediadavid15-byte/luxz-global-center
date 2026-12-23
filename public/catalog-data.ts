@@ -4,7 +4,7 @@ export const INITIAL_GAMES: StoreGame[] = [
   {
     id: 'ff',
     name: 'Free Fire',
-    logo: '/images/logos/free-fire.svg',
+    logo: '/images/logos/free-fire.png',
     subtitle: 'Diamantes, tarjetas y subida de nivel',
     items: [
       ['110 + bono', '0.74', '1.290', 'Diamantes'],
