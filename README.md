@@ -80,7 +80,7 @@ on conflict (user_id) do nothing;
 
 ## Desarrollo local y validación
 
-- **Requisito:** Node.js **`>= 22.12.0`** (requerido por `vitest`, `vite` y `@supabase/supabase-js`; GitHub Actions CI usa `22.18.0`). En Netlify, asegúrate de configurar `NODE_VERSION` en `22` si tu entorno de build usa una versión anterior.
+- **Requisito:** Node.js **`>= 22.12.0`** (requerido por `vitest`, `vite` y `@supabase/supabase-js`; GitHub Actions CI usa `22.18.0` y `netlify.toml` fija `NODE_VERSION = "22"`).
 - Ejecuta siempre los comandos desde la carpeta **`luxz-global-center`** (no desde la carpeta padre `new/`, ya que `netlify dev` fuera del proyecto genera una carpeta `.netlify` suelta y devuelve 404).
 
 ```powershell
