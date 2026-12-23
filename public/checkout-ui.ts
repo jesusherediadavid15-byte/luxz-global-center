@@ -1,6 +1,7 @@
-import { getRequiredCheckoutFields } from './checkout-validation';
+import { getRequiredCheckoutFields, isBuiltinCheckoutGame } from './checkout-validation';
 import { clearFieldErrors, setFieldError } from './form-feedback';
 import { localEquivalent, type CartEntry, type LiveRates } from './cart-view';
+import { escapeHtml } from './html-escape';
 
 export function buildPlayerFieldsHtml(activeGames: ReadonlySet<string>): string {
   let html = '';
@@ -46,6 +47,14 @@ export function buildPlayerFieldsHtml(activeGames: ReadonlySet<string>): string 
       '<input id="robloxUsername" name="roblox-username" autocomplete="off" spellcheck="false" placeholder="Usuario exacto de Roblox…" required></label>' +
       '<label class="field roblox-check">' +
       '<input type="checkbox" id="roblox2fa" name="roblox-2fa" required> Confirmo que tengo la verificación en dos pasos activa</label>';
+  }
+
+  const customGames = [...activeGames].filter((game) => !isBuiltinCheckoutGame(game));
+  if (customGames.length > 0) {
+    const label = escapeHtml(`ID de jugador (${customGames.join(', ')})`);
+    html +=
+      `<label class="field">${label}` +
+      '<input id="playerTarget" name="player-target" autocomplete="off" placeholder="Tu ID o usuario de jugador…" required></label>';
   }
 
   return html;

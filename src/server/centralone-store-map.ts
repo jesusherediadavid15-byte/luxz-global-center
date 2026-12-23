@@ -1,4 +1,5 @@
-export type StoreGameId = 'ff' | 'roblox' | 'blood' | 'pubg' | 'ml' | 'delta';
+export type BuiltinStoreGameId = 'ff' | 'roblox' | 'blood' | 'pubg' | 'ml' | 'delta';
+export type StoreGameId = BuiltinStoreGameId | (string & {});
 
 export type StoreSkuMapping = {
   sku: string;
@@ -7,6 +8,60 @@ export type StoreSkuMapping = {
   name: string;
   group: string | null;
 };
+
+export type DynamicGameRecordLike = {
+  id: string;
+  name: string;
+  is_active: boolean;
+};
+
+export type DynamicItemRecordLike = {
+  game_id: string;
+  sku: string;
+  name: string;
+  item_group: string | null;
+  is_active: boolean;
+};
+
+export function mergeStoreMappings(
+  baseMap: readonly StoreSkuMapping[],
+  dynamicGames: readonly DynamicGameRecordLike[],
+  dynamicItems: readonly DynamicItemRecordLike[]
+): StoreSkuMapping[] {
+  const gameNameById = new Map<string, string>();
+  for (const entry of baseMap) {
+    if (!gameNameById.has(entry.gameId)) gameNameById.set(entry.gameId, entry.gameName);
+  }
+  const activeDynamicGameIds = new Set<string>();
+  for (const game of dynamicGames) {
+    if (game.is_active) {
+      gameNameById.set(game.id, game.name);
+      activeDynamicGameIds.add(game.id);
+    }
+  }
+
+  const seenSkus = new Set(baseMap.map((entry) => entry.sku));
+  const merged: StoreSkuMapping[] = [...baseMap];
+
+  for (const item of dynamicItems) {
+    if (!item.is_active || seenSkus.has(item.sku)) continue;
+    const gameName = gameNameById.get(item.game_id);
+    if (!gameName) continue;
+    const isBuiltinGame = baseMap.some((entry) => entry.gameId === item.game_id);
+    if (!isBuiltinGame && !activeDynamicGameIds.has(item.game_id)) continue;
+
+    seenSkus.add(item.sku);
+    merged.push({
+      sku: item.sku,
+      gameId: item.game_id,
+      gameName,
+      name: item.name,
+      group: item.item_group
+    });
+  }
+
+  return merged;
+}
 
 export const CENTRALONE_STORE_MAP: readonly StoreSkuMapping[] = [
   // Free Fire (LATAM, recarga directa sin PIN)

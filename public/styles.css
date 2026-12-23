@@ -451,3 +451,11 @@ html[data-theme="light"] .topbar .theme-btn{
 html[data-theme="light"] .clear-cart-btn{color:#b0213c}
 html[data-theme="light"] .clear-cart-btn:hover{color:#87152a}
 .add.added{background:linear-gradient(110deg,#1a8f63,#25a97c);color:#fff}
+
+.owner-catalog-box{display:grid;gap:10px;margin-top:8px}
+.owner-search-row{display:flex;gap:8px}
+.owner-search-row input{flex:1;min-width:0}
+.owner-sku-list{display:grid;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid #2b3451}
+.owner-sku-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}
+.owner-sku-row small{display:block;margin-top:2px}
+html[data-theme="light"] .owner-sku-list{border-top-color:#c5d8e6}

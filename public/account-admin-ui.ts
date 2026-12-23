@@ -4,6 +4,7 @@ import {
   submitAdminAction,
   type AdminActionPayload
 } from './admin-client';
+import { createOwnerCatalogController } from './admin-catalog-ui';
 import { renderAdminMetricsHtml, renderAdminUsersHtml } from './admin-dashboard-view';
 import { escapeHtml as safe } from './html-escape';
 
@@ -29,8 +30,23 @@ export function createAccountAdminController(deps: {
 }): AccountAdminController {
   let isAdmin = false;
 
+  const ownerCatalog = createOwnerCatalogController({
+    getAccessToken: async () => {
+      const client = deps.getClient();
+      if (!client) return '';
+      const {
+        data: { session }
+      } = await client.auth.getSession();
+      return session?.access_token ?? '';
+    },
+    onCatalogUpdated: () => {
+      window.dispatchEvent(new CustomEvent('lgc:catalog-refresh'));
+    }
+  });
+
   function reset(): void {
     isAdmin = false;
+    ownerCatalog.setVisible(false);
     const adminTab = document.getElementById('tab-admin-button');
     if (adminTab) adminTab.hidden = true;
     const adminPanel = document.getElementById('tab-admin');
@@ -79,6 +95,10 @@ export function createAccountAdminController(deps: {
       'adminStatus',
       `Rol activo: ${res.role} · ${res.deposits.length} depósitos · ${res.orders.length} pedidos`
     );
+
+    const isOwner = res.role === 'owner';
+    ownerCatalog.setVisible(isOwner);
+    if (isOwner) void ownerCatalog.load();
 
     depositsEl.innerHTML = res.deposits.length
       ? res.deposits

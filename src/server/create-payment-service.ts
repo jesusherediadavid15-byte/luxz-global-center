@@ -4,6 +4,8 @@ import {
   resolveMarginPercent,
   transformCentralOneCatalog
 } from './centralone-catalog-service.ts';
+import { CENTRALONE_STORE_MAP, mergeStoreMappings, type StoreSkuMapping } from './centralone-store-map.ts';
+import { listDynamicCatalog } from './supabase-catalog-repo.ts';
 import {
   extractBearerToken,
   validateRequestOrigin,
@@ -45,15 +47,18 @@ export type CreatePaymentEnv = {
 
 export type CreatePaymentDeps = {
   verifyUserToken: typeof verifySupabaseUserToken;
-  fetchCatalog: (apiKey: string) => Promise<unknown>;
+  fetchCatalog: (apiKey: string, storeMap?: readonly StoreSkuMapping[]) => Promise<unknown>;
   executePurchase: typeof executeWalletPurchase;
+  loadDynamicCatalog?: typeof listDynamicCatalog;
   rateLimit?: typeof checkRateLimit;
 };
 
 const defaultDeps: CreatePaymentDeps = {
   verifyUserToken: verifySupabaseUserToken,
-  fetchCatalog: fetchCachedCentralOneCatalog,
-  executePurchase: executeWalletPurchase
+  fetchCatalog: (apiKey, storeMap) =>
+    fetchCachedCentralOneCatalog(apiKey, fetch, undefined, storeMap),
+  executePurchase: executeWalletPurchase,
+  loadDynamicCatalog: listDynamicCatalog
 };
 
 const RESPONSE_HEADERS = {
@@ -162,8 +167,15 @@ export async function handleCreatePayment(
       };
     }
 
-    const rawCatalog = await deps.fetchCatalog(env.centralOneApiKey);
-    const catalog = transformCentralOneCatalog(rawCatalog, { marginPercent: env.marginPercent });
+    const dynamic = deps.loadDynamicCatalog
+      ? await deps.loadDynamicCatalog(env.supabase, { includeInactive: false })
+      : { games: [], items: [] };
+    const storeMap = mergeStoreMappings(CENTRALONE_STORE_MAP, dynamic.games, dynamic.items);
+    const rawCatalog = await deps.fetchCatalog(env.centralOneApiKey, storeMap);
+    const catalog = transformCentralOneCatalog(rawCatalog, {
+      marginPercent: env.marginPercent,
+      storeMap
+    });
     const catalogBySku = new Map(catalog.items.map((item) => [item.sku, item]));
 
     const orderItems: PurchaseOrderItemPayload[] = [];

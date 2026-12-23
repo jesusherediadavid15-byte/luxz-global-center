@@ -7,6 +7,7 @@ export type RedisClient = {
   getJson: <T>(key: string) => Promise<T | null>;
   setJson: (key: string, value: unknown, ttlSeconds: number) => Promise<boolean>;
   incrementWithTtl: (key: string, ttlSeconds: number) => Promise<number | null>;
+  del?: (key: string) => Promise<boolean>;
 };
 
 export function readRedisConfig(env: Record<string, string | undefined>): RedisRestConfig | null {
@@ -81,7 +82,16 @@ export function createRedisClient(
     }
   }
 
-  return { getJson, setJson, incrementWithTtl };
+  async function del(key: string): Promise<boolean> {
+    try {
+      const result = await runCommand(['DEL', key]);
+      return typeof result === 'number';
+    } catch {
+      return false;
+    }
+  }
+
+  return { getJson, setJson, incrementWithTtl, del };
 }
 
 export function createRedisClientFromEnv(

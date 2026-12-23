@@ -204,7 +204,8 @@ async function refreshCatalog(): Promise<void> {
     outOfStockKeys = applied.outOfStockKeys;
     skuByKey = applied.skuByKey;
     cart = syncCartItemPrices(cart, catalogGames);
-    if (!catalogView.hidden) renderProducts();
+    if (catalogView.hidden) renderGames($<HTMLInputElement>('#gameSearch').value);
+    else renderProducts();
     renderCart(false);
   } catch {
     // Keep existing snapshot when catalog endpoint is unavailable.
@@ -572,6 +573,10 @@ $<HTMLInputElement>('#gameSearch').onkeydown = (event) => {
 
 setInterval(() => void refreshRates(), REFRESH_INTERVAL_MS);
 setInterval(() => void refreshCatalog(), REFRESH_INTERVAL_MS);
+
+window.addEventListener('lgc:catalog-refresh', () => {
+  void refreshCatalog();
+});
 
 subscribeAccountSession(handleAccountSessionChange);
 if (currentUserId) handleAccountSessionChange(currentUserId);
