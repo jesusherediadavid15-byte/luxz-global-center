@@ -7,12 +7,22 @@ export type StoreGame = {
   name: string;
   logo: string;
   subtitle: string;
+  playerFieldLabel?: string;
   items: StoreItemTuple[];
+};
+
+export type DynamicGameMeta = {
+  id: string;
+  name: string;
+  logo: string;
+  subtitle: string;
+  playerFieldLabel?: string;
 };
 
 export type LiveCatalogItem = {
   gameId: string;
   name: string;
+  group?: string | null;
   priceUsdt: number | null;
   inStock: boolean;
   sku?: string;
@@ -21,6 +31,7 @@ export type LiveCatalogItem = {
 export type LiveCatalogPayload = {
   updatedAt?: string;
   items: LiveCatalogItem[];
+  dynamicGames?: DynamicGameMeta[];
 };
 
 export type AppliedCatalogResult = {
@@ -109,6 +120,39 @@ export function applyLiveCatalog(
 
     return { ...game, items };
   });
+
+  if (Array.isArray(payload.dynamicGames)) {
+    const existingIds = new Set(games.map((g) => g.id));
+    for (const meta of payload.dynamicGames) {
+      if (!meta || typeof meta.id !== 'string' || existingIds.has(meta.id)) continue;
+      existingIds.add(meta.id);
+      const dynamicItems: StoreItemTuple[] = [];
+      for (const live of payload.items) {
+        if (live.gameId !== meta.id) continue;
+        const key = makeItemKey(meta.id, live.name);
+        if (typeof live.sku === 'string' && live.sku.trim().length > 0) {
+          skuByKey.set(key, live.sku.trim());
+        }
+        const hasValidPrice =
+          typeof live.priceUsdt === 'number' && Number.isFinite(live.priceUsdt) && live.priceUsdt > 0;
+        if (!live.inStock) outOfStockKeys.add(key);
+        const usd = hasValidPrice ? (live.priceUsdt as number).toFixed(2) : null;
+        const ars = hasValidPrice ? formatArsFromUsdt(live.priceUsdt as number, arsPerUsdt) : null;
+        if (hasValidPrice) updatedCount += 1;
+        dynamicItems.push(
+          live.group ? [live.name, usd, ars, live.group] : [live.name, usd, ars]
+        );
+      }
+      games.push({
+        id: meta.id,
+        name: meta.name,
+        logo: meta.logo,
+        subtitle: meta.subtitle || 'Paquetes disponibles',
+        playerFieldLabel: meta.playerFieldLabel || 'ID de jugador',
+        items: dynamicItems
+      });
+    }
+  }
 
   return {
     games,

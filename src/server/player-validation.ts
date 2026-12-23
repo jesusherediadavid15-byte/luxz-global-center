@@ -73,5 +73,12 @@ export function validatePlayerDataForGame(
       }
       return { ok: true, data: { robloxAge, robloxUsername, roblox2fa } };
     }
+    default: {
+      const playerTarget = readCleanString(raw, 'playerTarget') || readCleanString(raw, 'playerId');
+      if (!playerTarget) {
+        return { ok: false, error: 'Completa el ID o dato de jugador requerido para este juego.' };
+      }
+      return { ok: true, data: { playerTarget } };
+    }
   }
 }

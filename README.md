@@ -20,6 +20,7 @@ Aplicación web de recargas digitales (Free Fire, Roblox, Blood Strike, PUBG Mob
   - Invisible para usuarios normales.
   - Muestra métricas de ventas verificadas/completadas, reembolsos, depósitos pendientes, usuarios y saldos en monederos.
   - Permite aprobar/rechazar depósitos y avanzar pedidos (`en_proceso`, `completado`, `reembolsado` atómico e idempotente) con registro en `admin_audit_logs`.
+  - **Gestión de juegos (solo `owner`):** permite crear/pausar juegos personalizados, buscar SKUs activos en Central One (`/.netlify/functions/admin-catalog`) y agregar/eliminar paquetes sin tocar código ni redesplegar.
 - **Caché de dos niveles y rate-limiting (Upstash Redis opcional):**
   - `centralone-catalog` (120 s), `central-one` (300 s) y `exchange-rates` (60 s) usan caché L1 en memoria y L2 compartida en **Upstash Redis REST** si `UPSTASH_REDIS_REST_URL` y `UPSTASH_REDIS_REST_TOKEN` están configuradas.
   - `verify-binance-deposit` (10 req/min), `create-payment` (8 req/min) y `admin-ops` POST (30 req/min) aplican límite de frecuencia por usuario (Redis distribuido o respaldo en memoria) devolviendo `429` + `Retry-After`.
@@ -34,10 +35,10 @@ Aplicación web de recargas digitales (Free Fire, Roblox, Blood Strike, PUBG Mob
 
 El proyecto separa adaptadores HTTP, lógica de servidor, persistencia y UI en módulos pequeños y cohesivos:
 
-- **`netlify/functions/`** (7 adaptadores delgados, 9–37 líneas c/u): `admin-ops`, `central-one`, `centralone-catalog`, `create-payment`, `exchange-rates`, `public-config`, `verify-binance-deposit`.
-- **`src/server/`** (20 módulos): servicios de negocio (`*-service.ts`), repositorios de Supabase (`supabase-wallet-repo.ts`, `supabase-admin-repo.ts`, `supabase-http.ts`), caché TTL + Redis (`ttl-cache.ts`, `redis-client.ts`, `shared-cache.ts`), rate-limit (`rate-limiter.ts`), métricas admin (`admin-metrics.ts`) y guardrails (`origin-guard.ts`, `player-validation.ts`, `quote-price.ts`, `centralone-store-map.ts`).
-- **`public/`**: `index.html`, `styles.css` y módulos TypeScript estrictos para catálogo, carrito/checkout, cuenta, monedero/depósitos Binance, tema claro/oscuro, notificaciones y vista de Dashboard Admin.
-- **`tests/`**: 20 suites de pruebas unitarias con Vitest (`npm test`).
+- **`netlify/functions/`** (8 adaptadores delgados): `admin-catalog`, `admin-ops`, `central-one`, `centralone-catalog`, `create-payment`, `exchange-rates`, `public-config`, `verify-binance-deposit`.
+- **`src/server/`** (22 módulos): servicios de negocio (`*-service.ts`), repositorios de Supabase (`supabase-wallet-repo.ts`, `supabase-admin-repo.ts`, `supabase-catalog-repo.ts`, `supabase-http.ts`), caché TTL + Redis (`ttl-cache.ts`, `redis-client.ts`, `shared-cache.ts`), rate-limit (`rate-limiter.ts`), métricas admin (`admin-metrics.ts`) y guardrails (`origin-guard.ts`, `player-validation.ts`, `quote-price.ts`, `centralone-store-map.ts`).
+- **`public/`**: `index.html`, `styles.css` y módulos TypeScript estrictos para catálogo, carrito/checkout, cuenta, monedero/depósitos Binance, tema claro/oscuro, notificaciones y vista de Dashboard Admin + gestor de juegos `owner`.
+- **`tests/`**: 21 suites de pruebas unitarias con Vitest (`npm test`).
 
 ## Variables de entorno
 
@@ -69,6 +70,7 @@ Netlify no ejecuta migraciones automáticamente. Córrelas en **Supabase → SQL
 5. `WALLET_PURCHASE_MIGRATION.sql`
 6. `ADMIN_OPERATIONS_MIGRATION.sql`
 7. `ADMIN_DASHBOARD_METRICS_MIGRATION.sql` *(opcional: mejora rendimiento; sin ella usa fallback REST)*
+8. `CATALOG_MANAGEMENT_MIGRATION.sql` *(habilita juegos y SKUs personalizados desde el panel `owner`)*
 
 Para otorgarte rol `owner` una vez en Supabase SQL Editor:
 

@@ -19,6 +19,22 @@ const requiredFieldsByGame: Record<string, CheckoutField[]> = {
   ]
 };
 
+export function isBuiltinCheckoutGame(gameName: string): boolean {
+  return Object.prototype.hasOwnProperty.call(requiredFieldsByGame, gameName);
+}
+
 export function getRequiredCheckoutFields(games: readonly string[]): CheckoutField[] {
-  return [...new Set(games)].flatMap(game => requiredFieldsByGame[game] ?? []);
+  const fields: CheckoutField[] = [];
+  const seenIds = new Set<string>();
+  for (const game of new Set(games)) {
+    const gameFields = requiredFieldsByGame[game] ?? [
+      { id: 'playerTarget', label: `ID de jugador (${game})` }
+    ];
+    for (const field of gameFields) {
+      if (seenIds.has(field.id)) continue;
+      seenIds.add(field.id);
+      fields.push(field);
+    }
+  }
+  return fields;
 }
