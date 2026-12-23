@@ -3,5 +3,8 @@
   functions = "netlify/functions"
   command = "npm run check"
 
+[build.environment]
+  NODE_VERSION = "22"
+
 [functions]
   node_bundler = "esbuild"
