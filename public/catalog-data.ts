@@ -28,7 +28,7 @@ export const INITIAL_GAMES: StoreGame[] = [
   {
     id: 'roblox',
     name: 'Roblox',
-    logo: '/images/logos/roblox.svg',
+    logo: '/images/logos/roblox.png',
     subtitle: 'Robux · categorías +18 y U18 según disponibilidad',
     items: [
       ['100 Robux +18', '0.89', '1.550', '+18'],
