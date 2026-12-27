@@ -6,6 +6,7 @@ import {
 } from './admin-client';
 import { createOwnerCatalogController } from './admin-catalog-ui';
 import { renderAdminMetricsHtml, renderAdminUsersHtml } from './admin-dashboard-view';
+import { createAdminThemeController } from './admin-theme-ui';
 import { escapeHtml as safe } from './html-escape';
 
 export type AccountAdminController = {
@@ -30,15 +31,24 @@ export function createAccountAdminController(deps: {
 }): AccountAdminController {
   let isAdmin = false;
 
+  const getAccessToken = async (): Promise<string> => {
+    const client = deps.getClient();
+    if (!client) return '';
+    const {
+      data: { session }
+    } = await client.auth.getSession();
+    return session?.access_token ?? '';
+  };
+
+  const adminTheme = createAdminThemeController({
+    getAccessToken,
+    onThemeUpdated: (theme) => {
+      window.dispatchEvent(new CustomEvent('lgc:site-theme-updated', { detail: theme }));
+    }
+  });
+
   const ownerCatalog = createOwnerCatalogController({
-    getAccessToken: async () => {
-      const client = deps.getClient();
-      if (!client) return '';
-      const {
-        data: { session }
-      } = await client.auth.getSession();
-      return session?.access_token ?? '';
-    },
+    getAccessToken,
     onCatalogUpdated: () => {
       window.dispatchEvent(new CustomEvent('lgc:catalog-refresh'));
     }
@@ -46,6 +56,7 @@ export function createAccountAdminController(deps: {
 
   function reset(): void {
     isAdmin = false;
+    adminTheme.setVisible(false);
     ownerCatalog.setVisible(false);
     const adminTab = document.getElementById('tab-admin-button');
     if (adminTab) adminTab.hidden = true;
@@ -95,6 +106,9 @@ export function createAccountAdminController(deps: {
       'adminStatus',
       `Rol activo: ${res.role} · ${res.deposits.length} depósitos · ${res.orders.length} pedidos`
     );
+
+    adminTheme.setVisible(true);
+    void adminTheme.load();
 
     const isOwner = res.role === 'owner';
     ownerCatalog.setVisible(isOwner);

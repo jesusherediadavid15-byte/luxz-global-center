@@ -8,6 +8,7 @@ import { handleCreatePayment } from '../src/server/create-payment.ts';
 import { clearExchangeRatesCache } from '../src/server/exchange-rates-service.ts';
 import { handleExchangeRates } from '../src/server/exchange-rates.ts';
 import { handlePublicConfig } from '../src/server/public-config.ts';
+import { handleAdminTheme, handleSiteTheme } from '../src/server/site-theme.ts';
 import { handleVerifyBinanceDeposit } from '../src/server/verify-binance-deposit.ts';
 
 afterEach(() => {
@@ -249,6 +250,18 @@ describe('Cloudflare API handlers', () => {
         {}
       );
       expect(adminCatalog.status).toBe(503);
+
+      const adminTheme = await handleAdminTheme(
+        new Request('https://luxz.example/api/admin-theme', { method: 'GET' }),
+        {}
+      );
+      expect(adminTheme.status).toBe(503);
+
+      const siteTheme = await handleSiteTheme(
+        new Request('https://luxz.example/api/site-theme', { method: 'GET' }),
+        {}
+      );
+      expect(siteTheme.status).toBe(200);
     });
 
     it('rejects unsupported methods with 405', async () => {

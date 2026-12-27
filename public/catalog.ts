@@ -2,6 +2,7 @@ import { API_ENDPOINTS } from './api-endpoints';
 import { bindBinanceQrImage, copyBinancePayId } from './binance-pay-info';
 import { INITIAL_GAMES } from './catalog-data';
 import { initThemeToggle } from './theme-toggle';
+import { applySiteTheme, loadAndApplySiteTheme, normalizeSiteThemePayload } from './site-theme';
 import { escapeHtml } from './html-escape';
 import {
   getAccountAccessToken,
@@ -583,7 +584,14 @@ subscribeAccountSession(handleAccountSessionChange);
 if (currentUserId) handleAccountSessionChange(currentUserId);
 else syncCartButtonVisibility();
 
+window.addEventListener('lgc:site-theme-updated', (event) => {
+  if (event instanceof CustomEvent) {
+    applySiteTheme(normalizeSiteThemePayload(event.detail));
+  }
+});
+
 initThemeToggle();
+void loadAndApplySiteTheme();
 renderGames();
 renderCart();
 void refreshRates();

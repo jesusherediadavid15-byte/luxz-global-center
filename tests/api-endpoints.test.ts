@@ -6,13 +6,15 @@ describe('frontend API endpoints', () => {
   it('uses Cloudflare Worker API routes', () => {
     expect(API_ENDPOINTS).toEqual({
       publicConfig: '/api/public-config',
+      siteTheme: '/api/site-theme',
       exchangeRates: '/api/exchange-rates',
       centralOne: '/api/central-one',
       centralOneCatalog: '/api/centralone-catalog',
       createPayment: '/api/create-payment',
       verifyBinanceDeposit: '/api/verify-binance-deposit',
       adminOps: '/api/admin-ops',
-      adminCatalog: '/api/admin-catalog'
+      adminCatalog: '/api/admin-catalog',
+      adminTheme: '/api/admin-theme'
     });
   });
 
@@ -24,7 +26,9 @@ describe('frontend API endpoints', () => {
       ['public/wallet-purchase.ts', 'API_ENDPOINTS.createPayment'],
       ['public/wallet-binance-verify.ts', 'API_ENDPOINTS.verifyBinanceDeposit'],
       ['public/admin-client.ts', 'API_ENDPOINTS.adminOps'],
-      ['public/admin-catalog-client.ts', 'API_ENDPOINTS.adminCatalog']
+      ['public/admin-catalog-client.ts', 'API_ENDPOINTS.adminCatalog'],
+      ['public/site-theme.ts', 'API_ENDPOINTS.siteTheme'],
+      ['public/admin-theme-client.ts', 'API_ENDPOINTS.adminTheme']
     ];
 
     for (const [file, expectedReference] of expectations) {

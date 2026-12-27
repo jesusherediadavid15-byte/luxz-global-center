@@ -1,6 +1,6 @@
 # Cloudflare Deployment HTTP Contract
 
-**Status**: Active | **Version**: 1.2.0
+**Status**: Active | **Version**: 1.3.0
 
 **Producer**: Cloudflare Worker (`worker/index.ts`) + Static Assets (`dist/`)
 
@@ -32,12 +32,12 @@ deployment target of the project.
 
 ## Authentication and authorization
 
-- `/api/public-config` and `/api/exchange-rates` are public and unauthenticated.
+- `/api/public-config`, `/api/exchange-rates` and `/api/site-theme` are public and unauthenticated.
 - `/api/central-one` and `/api/centralone-catalog` require the server-side
   `CENTRALONE_API_KEY`; callers never provide or receive that key or `reseller_price`.
 - `/api/create-payment` and `/api/verify-binance-deposit` require a valid Supabase JWT,
   valid same-origin or allowlisted `Origin` header, and apply per-user rate limiting.
-- `/api/admin-ops` requires an authenticated `admin` or `owner` role.
+- `/api/admin-ops` and `/api/admin-theme` require an authenticated `admin` or `owner` role.
 - `/api/admin-catalog` requires an authenticated `owner` role.
 - The browser is never an authorization boundary for financial operations.
 
@@ -51,7 +51,9 @@ deployment target of the project.
 | GET | `/api/centralone-catalog` | none | `200` public catalog JSON (without `reseller_price`), `Cache-Control: public, max-age=60` | `503` missing key; `502` upstream/network error |
 | POST | `/api/create-payment` | JWT + `{ idempotencyKey, items }` | `200` atomic wallet purchase result | `401`/`403`/`409`/`429`/`503` |
 | POST | `/api/verify-binance-deposit` | JWT + `{ depositCode }` | `200` verification/approval result | `401`/`403`/`429`/`503` |
+| GET | `/api/site-theme` | none | `200` public site theme & background JSON, `Cache-Control: public, max-age=60, s-maxage=60` (returns defaults with `no-store` when unconfigured or table missing) | `405` non-GET; `502` unexpected upstream error |
 | GET/POST | `/api/admin-ops` | JWT (`admin`/`owner`) | `200` dashboard metrics/actions | `401`/`403`/`429`/`503` |
+| GET/POST | `/api/admin-theme` | JWT (`admin`/`owner`), JSON (`save_theme`/`reset_theme`) or `multipart/form-data` image upload (`<= 5 MB`) | `200` saved theme config or uploaded Storage public URL | `400`/`401`/`403`/`413`/`429`/`502`/`503` |
 | GET/POST | `/api/admin-catalog` | JWT (`owner`) | `200` custom games/SKUs management | `401`/`403`/`503` |
 | any | `/api/*` unknown | none | — | `404` `{ error: "Ruta no encontrada" }`, `Cache-Control: no-store` |
 
@@ -71,4 +73,7 @@ Non-`/api/*` requests that do not match a static asset are delegated to `env.ASS
 - Migration (1.2.0): added `/api/verify-binance-deposit`, `/api/admin-ops`, `/api/admin-catalog`,
   enabled `nodejs_compat`, passed `env` explicitly to Redis/cache clients, added `cf-connecting-ip`
   rate-limit key extraction and `cf-visitor` origin protocol parsing.
+- Migration (1.3.0): added public `GET /api/site-theme` and authenticated `GET/POST /api/admin-theme`
+  for admin/owner-managed default theme, background color/image (via Supabase Storage bucket
+  `site-backgrounds`), overlay opacity and snow toggle.
 - Rollback: revert Worker/adapter/config changes. SQL migrations remain incremental and untouched.

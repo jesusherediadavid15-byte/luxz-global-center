@@ -20,6 +20,7 @@ Aplicación web de recargas digitales (Free Fire, Roblox, Blood Strike, PUBG Mob
   - Invisible para usuarios normales.
   - Métricas de ventas verificadas/completadas, reembolsos, depósitos pendientes, usuarios y saldos en monederos.
   - Permite aprobar/rechazar depósitos y avanzar pedidos (`en_proceso`, `completado`, `reembolsado` atómico e idempotente) con registro en `admin_audit_logs`.
+  - **Apariencia y fondo del sitio (`admin`/`owner`):** permite elegir el tema por defecto (`oscuro`/`claro`), un color sólido o subir una imagen de fondo (JPEG, PNG, WebP o AVIF, máx. 5 MB) a Supabase Storage (`site-backgrounds`), ajustar el oscurecimiento y la nieve decorativa (`/api/admin-theme` y `/api/site-theme`). Los visitantes aún pueden alternar entre modo claro y oscuro desde el botón `☀️/🌙`.
   - **Gestión de juegos (solo `owner`):** permite crear/pausar juegos personalizados, buscar SKUs activos en Central One (`/api/admin-catalog`) y agregar/eliminar paquetes sin tocar código ni redesplegar.
 - **Caché de dos niveles y rate-limiting (Upstash Redis opcional):**
   - `centralone-catalog` (120 s), `central-one` (300 s) y `exchange-rates` (60 s) usan caché L1 en memoria y L2 compartida en **Upstash Redis REST** si `UPSTASH_REDIS_REST_URL` y `UPSTASH_REDIS_REST_TOKEN` están configuradas.
@@ -47,12 +48,14 @@ Aplicación web de recargas digitales (Free Fire, Roblox, Blood Strike, PUBG Mob
 | Método  | Ruta                            | Descripción                                                              |
 | -------- | ------------------------------- | ------------------------------------------------------------------------- |
 | GET      | `/api/public-config`          | Devuelve `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` (nunca secretos) |
+| GET      | `/api/site-theme`             | Configuración pública de tema por defecto y fondo del sitio           |
 | GET      | `/api/exchange-rates`         | Cotizaciones públicas Binance P2P para `ARS`, `VES` y `COP`        |
 | GET      | `/api/central-one`            | Consulta cobertura de Central One (requiere `CENTRALONE_API_KEY`)       |
 | GET      | `/api/centralone-catalog`     | Catálogo público de Central One con margen y catálogo dinámico        |
 | POST     | `/api/create-payment`         | Compra atómica con Saldo LGC (requiere JWT y `Origin` válido)         |
 | POST     | `/api/verify-binance-deposit` | Verifica y acredita depósitos Binance Pay (atómico e idempotente)       |
 | GET/POST | `/api/admin-ops`              | Dashboard y operaciones administrativas (`admin`/`owner`)             |
+| GET/POST | `/api/admin-theme`            | Tema por defecto, color/imagen de fondo (Storage) y nieve (`admin`/`owner`) |
 | GET/POST | `/api/admin-catalog`          | Gestión de juegos/SKUs personalizados (`owner`)                        |
 
 Las rutas desconocidas dentro de `/api/*` responden `404` JSON. El resto se delega al binding `ASSETS` (`dist/`).
@@ -129,6 +132,7 @@ Ejecútalas manualmente en **Supabase → SQL Editor**:
 6. `ADMIN_OPERATIONS_MIGRATION.sql`
 7. `ADMIN_DASHBOARD_METRICS_MIGRATION.sql` *(opcional: mejora rendimiento; sin ella usa fallback REST)*
 8. `CATALOG_MANAGEMENT_MIGRATION.sql` *(habilita juegos y SKUs personalizados desde el panel `owner`)*
+9. `SITE_THEME_MIGRATION.sql` *(habilita tabla `site_settings` y bucket público `site-backgrounds` para el fondo administrable)*
 
 Para otorgar rol `owner` una vez:
 

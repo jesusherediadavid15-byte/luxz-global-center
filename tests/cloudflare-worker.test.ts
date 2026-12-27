@@ -59,6 +59,12 @@ describe('Cloudflare Worker routes', () => {
     const adminCatalog = await handleWorkerRequest(apiRequest('/api/admin-catalog'), env);
     expect(adminCatalog.status).toBe(503);
 
+    const siteTheme = await handleWorkerRequest(apiRequest('/api/site-theme'), env);
+    expect(siteTheme.status).toBe(200);
+
+    const adminTheme = await handleWorkerRequest(apiRequest('/api/admin-theme'), env);
+    expect(adminTheme.status).toBe(503);
+
     const rates = await handleWorkerRequest(apiRequest('/api/exchange-rates', 'POST'), env);
     expect(rates.status).toBe(405);
 

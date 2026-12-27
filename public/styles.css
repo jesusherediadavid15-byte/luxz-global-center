@@ -459,3 +459,19 @@ html[data-theme="light"] .clear-cart-btn:hover{color:#87152a}
 .owner-sku-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}
 .owner-sku-row small{display:block;margin-top:2px}
 html[data-theme="light"] .owner-sku-list{border-top-color:#c5d8e6}
+
+/* Apariencia y fondo administrable desde Dashboard Admin */
+html[data-bg-mode="color"] body{background:var(--site-bg-color,var(--bg))}
+html[data-bg-mode="image"]{background-color:var(--bg)}
+html[data-bg-mode="image"] body{background:transparent;position:relative}
+html[data-bg-mode="image"] body::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:linear-gradient(rgba(7,21,34,var(--site-bg-overlay,0.55)),rgba(7,21,34,var(--site-bg-overlay,0.55))),var(--site-bg-image);background-size:cover;background-position:center;background-repeat:no-repeat}
+html[data-theme="light"][data-bg-mode="image"] body::before{background-image:linear-gradient(rgba(238,245,251,var(--site-bg-overlay,0.55)),rgba(238,245,251,var(--site-bg-overlay,0.55))),var(--site-bg-image)}
+html[data-snow="off"] .snow{display:none}
+.admin-theme-box{display:grid;gap:10px;margin-top:8px}
+.admin-bg-image-field{display:grid;gap:10px}
+.admin-bg-preview{width:100%;max-height:150px;object-fit:cover;border-radius:10px;border:1px solid #343b59}
+.admin-theme-box input[type="color"]{width:100%;height:42px;padding:4px;cursor:pointer}
+.admin-theme-box input[type="range"]{padding:0;accent-color:var(--blue)}
+.admin-theme-box input[type="file"]{padding:9px;font-size:12px}
+.admin-theme-check{display:flex!important;align-items:center;gap:10px;cursor:pointer}
+html[data-theme="light"] .admin-bg-preview{border-color:#b7cede}

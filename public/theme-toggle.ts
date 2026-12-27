@@ -12,6 +12,16 @@ export function getNextTheme(current: ThemeMode): ThemeMode {
   return current === 'dark' ? 'light' : 'dark';
 }
 
+export function hasStoredTheme(storage?: Pick<Storage, 'getItem'> | null): boolean {
+  try {
+    const store = storage ?? (typeof localStorage !== 'undefined' ? localStorage : null);
+    const value = store?.getItem(THEME_STORAGE_KEY);
+    return value === 'dark' || value === 'light';
+  } catch {
+    return false;
+  }
+}
+
 export function readStoredTheme(storage?: Pick<Storage, 'getItem'> | null): ThemeMode {
   try {
     const store = storage ?? (typeof localStorage !== 'undefined' ? localStorage : null);
@@ -64,6 +74,24 @@ export function updateThemeButton(button: HTMLButtonElement | null, theme: Theme
   button.setAttribute('title', nextLabel);
 }
 
+export function applyDefaultSiteTheme(
+  defaultTheme: ThemeMode,
+  buttonId = 'themeToggle',
+  storage?: Pick<Storage, 'getItem'> | null
+): ThemeMode {
+  if (hasStoredTheme(storage)) {
+    return readStoredTheme(storage);
+  }
+
+  const normalized = normalizeTheme(defaultTheme);
+  applyTheme(normalized);
+  if (typeof document !== 'undefined') {
+    const button = document.getElementById(buttonId) as HTMLButtonElement | null;
+    updateThemeButton(button, normalized);
+  }
+  return normalized;
+}
+
 export function initThemeToggle(buttonId = 'themeToggle'): ThemeMode {
   const initial = readStoredTheme();
   applyTheme(initial);
@@ -72,12 +100,13 @@ export function initThemeToggle(buttonId = 'themeToggle'): ThemeMode {
   const button = document.getElementById(buttonId) as HTMLButtonElement | null;
   updateThemeButton(button, initial);
 
-  let current: ThemeMode = initial;
   button?.addEventListener('click', () => {
-    current = getNextTheme(current);
-    applyTheme(current);
-    saveTheme(current);
-    updateThemeButton(button, current);
+    const attr = document.documentElement.getAttribute('data-theme');
+    const current = attr === 'light' || attr === 'dark' ? attr : initial;
+    const next = getNextTheme(current);
+    applyTheme(next);
+    saveTheme(next);
+    updateThemeButton(button, next);
   });
 
   return initial;
