@@ -9,6 +9,7 @@ export type AdminDepositItem = {
   status: string;
   deposit_code: string | null;
   payment_reference: string | null;
+  receipt_path?: string | null;
   created_at: string;
 };
 
@@ -21,6 +22,8 @@ export type AdminOrderItem = {
   total_usdt: number | string;
   sku: string | null;
   player_data: Record<string, string> | null;
+  payment_method?: string | null;
+  receipt_path?: string | null;
   created_at: string;
 };
 

@@ -65,6 +65,21 @@ describe('Cloudflare Worker routes', () => {
     const adminTheme = await handleWorkerRequest(apiRequest('/api/admin-theme'), env);
     expect(adminTheme.status).toBe(503);
 
+    const mpConfig = await handleWorkerRequest(apiRequest('/api/mercadopago-config'), env);
+    expect(mpConfig.status).toBe(200);
+
+    const adminMp = await handleWorkerRequest(apiRequest('/api/admin-mercadopago'), env);
+    expect(adminMp.status).toBe(503);
+
+    const mpReceipt = await handleWorkerRequest(apiRequest('/api/mercadopago-receipt'), env);
+    expect(mpReceipt.status).toBe(503);
+
+    const adminGems = await handleWorkerRequest(apiRequest('/api/admin-gems'), env);
+    expect(adminGems.status).toBe(503);
+
+    const redeemGems = await handleWorkerRequest(apiRequest('/api/redeem-gems', 'POST'), env);
+    expect(redeemGems.status).toBe(503);
+
     const rates = await handleWorkerRequest(apiRequest('/api/exchange-rates', 'POST'), env);
     expect(rates.status).toBe(405);
 

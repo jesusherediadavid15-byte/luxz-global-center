@@ -35,17 +35,33 @@ export function localEquivalent(
     : `$ ${Math.round(amount).toLocaleString('es-CO')} COP`;
 }
 
-export function updateCheckoutBinanceBox(): void {
-  const box = document.getElementById('checkoutBinanceBox');
+export function updateCheckoutPaymentBoxes(): void {
+  const binanceBox = document.getElementById('checkoutBinanceBox');
+  const mpBox = document.getElementById('checkoutMpBox');
+  const gemsBox = document.getElementById('checkoutGemsBox');
   const pay = document.getElementById('payment') as HTMLSelectElement | null;
   const payBtn = document.getElementById('payWithWallet');
+  const mpBtn = document.getElementById('payWithMercadoPago');
+  const gemsBtn = document.getElementById('payWithGems');
   const copyBtn = document.getElementById('copyOrder');
-  if (box && pay) box.hidden = pay.value !== 'Binance';
-  if (payBtn && copyBtn && pay) {
-    const isWallet = pay.value === 'Saldo LGC (USDT)';
-    payBtn.hidden = !isWallet;
-    copyBtn.hidden = isWallet;
-  }
+  if (!pay) return;
+
+  const isBinance = pay.value === 'Binance';
+  const isWallet = pay.value === 'Saldo LGC (USDT)';
+  const isMercadoPago = pay.value === 'Mercado Pago (transferencia manual)';
+  const isGems = pay.value === 'Luxz Gemas (💎)';
+
+  if (binanceBox) binanceBox.hidden = !isBinance;
+  if (mpBox) mpBox.hidden = !isMercadoPago;
+  if (gemsBox) gemsBox.hidden = !isGems;
+  if (payBtn) payBtn.hidden = !isWallet;
+  if (mpBtn) mpBtn.hidden = !isMercadoPago;
+  if (gemsBtn) gemsBtn.hidden = !isGems;
+  if (copyBtn) copyBtn.hidden = isWallet || isMercadoPago || isGems;
+}
+
+export function updateCheckoutBinanceBox(): void {
+  updateCheckoutPaymentBoxes();
 }
 
 export function renderPaymentOptions(countryCode: string): void {
@@ -54,11 +70,11 @@ export function renderPaymentOptions(countryCode: string): void {
   const previous = payment.value;
   const options =
     countryCode === 'AR'
-      ? ['Saldo LGC (USDT)', 'Binance', 'Mercado Pago (transferencia manual)']
-      : ['Saldo LGC (USDT)', 'Binance'];
+      ? ['Saldo LGC (USDT)', 'Luxz Gemas (💎)', 'Binance', 'Mercado Pago (transferencia manual)']
+      : ['Saldo LGC (USDT)', 'Luxz Gemas (💎)', 'Binance'];
   payment.innerHTML = options.map((opt) => `<option value="${opt}">${opt}</option>`).join('');
   payment.value = options.includes(previous) ? previous : 'Binance';
-  updateCheckoutBinanceBox();
+  updateCheckoutPaymentBoxes();
 }
 
 export function renderCartView(options: {

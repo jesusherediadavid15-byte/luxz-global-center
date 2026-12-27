@@ -5,6 +5,7 @@ import {
   transformCentralOneCatalog
 } from './centralone-catalog-service.ts';
 import { CENTRALONE_STORE_MAP, mergeStoreMappings, type StoreSkuMapping } from './centralone-store-map.ts';
+import { getCachedGemsSnapshot } from './gems-service.ts';
 import { listDynamicCatalog } from './supabase-catalog-repo.ts';
 import {
   extractBearerToken,
@@ -167,9 +168,13 @@ export async function handleCreatePayment(
       };
     }
 
-    const dynamic = deps.loadDynamicCatalog
-      ? await deps.loadDynamicCatalog(env.supabase, { includeInactive: false })
-      : { games: [], items: [] };
+    const [dynamic, gemsSnapshot] = await Promise.all([
+      deps.loadDynamicCatalog
+        ? deps.loadDynamicCatalog(env.supabase, { includeInactive: false })
+        : Promise.resolve({ games: [], items: [] }),
+      getCachedGemsSnapshot(env.supabase, env.redis)
+    ]);
+    const ruleBySku = new Map(gemsSnapshot.rules.map((r) => [r.sku, r]));
     const storeMap = mergeStoreMappings(CENTRALONE_STORE_MAP, dynamic.games, dynamic.items);
     const rawCatalog = await deps.fetchCatalog(env.centralOneApiKey, storeMap);
     const catalog = transformCentralOneCatalog(rawCatalog, {
@@ -208,13 +213,14 @@ export async function handleCreatePayment(
         return respond(400, { error: playerValidation.error });
       }
 
-      // Siempre usa el precio calculado por el servidor (ignora cualquier precio del navegador).
+      // Siempre usa el precio y bono calculados por el servidor.
       orderItems.push({
         sku: catalogItem.sku,
         game_name: catalogItem.gameName,
         product_name: catalogItem.name,
         price_usdt: catalogItem.priceUsdt,
-        player_data: playerValidation.data
+        player_data: playerValidation.data,
+        bonus_gems: ruleBySku.get(catalogItem.sku)?.bonusGems ?? 0
       });
     }
 

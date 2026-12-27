@@ -26,6 +26,7 @@ export type AdminDepositSummary = {
   status: string;
   deposit_code: string | null;
   payment_reference: string | null;
+  receipt_path?: string | null;
   created_at: string;
 };
 
@@ -38,6 +39,8 @@ export type AdminOrderSummary = {
   total_usdt: number | string;
   sku: string | null;
   player_data: Record<string, string> | null;
+  payment_method?: string | null;
+  receipt_path?: string | null;
   created_at: string;
 };
 
@@ -80,22 +83,44 @@ export async function listAdminDeposits(
   limit = 40,
   fetchImpl: typeof fetch = fetch
 ): Promise<AdminDepositSummary[]> {
-  const params = new URLSearchParams({
-    select: 'id,user_id,country,method,amount_usdt,status,deposit_code,payment_reference,created_at',
+  const safeLimit = String(Math.min(100, Math.max(1, limit)));
+  const baseUrl = supabaseBaseUrl(config.url);
+  const headers = serviceHeaders(config.serviceRoleKey);
+
+  const fullParams = new URLSearchParams({
+    select:
+      'id,user_id,country,method,amount_usdt,status,deposit_code,payment_reference,receipt_path,created_at',
     order: 'created_at.desc',
-    limit: String(Math.min(100, Math.max(1, limit)))
+    limit: safeLimit
+  });
+  const response = await fetchImpl(`${baseUrl}/rest/v1/wallet_deposits?${fullParams.toString()}`, {
+    method: 'GET',
+    headers
   });
 
-  const response = await fetchImpl(
-    `${supabaseBaseUrl(config.url)}/rest/v1/wallet_deposits?${params.toString()}`,
-    { method: 'GET', headers: serviceHeaders(config.serviceRoleKey) }
-  );
-
-  if (!response.ok) {
-    throw new SupabaseAdminError('No se pudieron listar los depósitos.', response.status);
+  if (response.ok) {
+    const rows = (await response.json()) as unknown;
+    return Array.isArray(rows) ? (rows as AdminDepositSummary[]) : [];
   }
-  const rows = (await response.json()) as unknown;
-  return Array.isArray(rows) ? (rows as AdminDepositSummary[]) : [];
+
+  const errBody = (await response.json().catch(() => null)) as { code?: unknown } | null;
+  if (errBody?.code === '42703' || errBody?.code === 'PGRST204') {
+    const baseParams = new URLSearchParams({
+      select: 'id,user_id,country,method,amount_usdt,status,deposit_code,payment_reference,created_at',
+      order: 'created_at.desc',
+      limit: safeLimit
+    });
+    const fallback = await fetchImpl(
+      `${baseUrl}/rest/v1/wallet_deposits?${baseParams.toString()}`,
+      { method: 'GET', headers }
+    );
+    if (fallback.ok) {
+      const rows = (await fallback.json()) as unknown;
+      return Array.isArray(rows) ? (rows as AdminDepositSummary[]) : [];
+    }
+  }
+
+  throw new SupabaseAdminError('No se pudieron listar los depósitos.', response.status);
 }
 
 export async function listAdminOrders(
@@ -103,22 +128,44 @@ export async function listAdminOrders(
   limit = 40,
   fetchImpl: typeof fetch = fetch
 ): Promise<AdminOrderSummary[]> {
-  const params = new URLSearchParams({
-    select: 'id,user_id,game_name,product_name,status,total_usdt,sku,player_data,created_at',
+  const safeLimit = String(Math.min(100, Math.max(1, limit)));
+  const baseUrl = supabaseBaseUrl(config.url);
+  const headers = serviceHeaders(config.serviceRoleKey);
+
+  const fullParams = new URLSearchParams({
+    select:
+      'id,user_id,game_name,product_name,status,total_usdt,sku,player_data,payment_method,receipt_path,created_at',
     order: 'created_at.desc',
-    limit: String(Math.min(100, Math.max(1, limit)))
+    limit: safeLimit
+  });
+  const response = await fetchImpl(`${baseUrl}/rest/v1/orders?${fullParams.toString()}`, {
+    method: 'GET',
+    headers
   });
 
-  const response = await fetchImpl(
-    `${supabaseBaseUrl(config.url)}/rest/v1/orders?${params.toString()}`,
-    { method: 'GET', headers: serviceHeaders(config.serviceRoleKey) }
-  );
-
-  if (!response.ok) {
-    throw new SupabaseAdminError('No se pudieron listar los pedidos.', response.status);
+  if (response.ok) {
+    const rows = (await response.json()) as unknown;
+    return Array.isArray(rows) ? (rows as AdminOrderSummary[]) : [];
   }
-  const rows = (await response.json()) as unknown;
-  return Array.isArray(rows) ? (rows as AdminOrderSummary[]) : [];
+
+  const errBody = (await response.json().catch(() => null)) as { code?: unknown } | null;
+  if (errBody?.code === '42703' || errBody?.code === 'PGRST204') {
+    const baseParams = new URLSearchParams({
+      select: 'id,user_id,game_name,product_name,status,total_usdt,sku,player_data,created_at',
+      order: 'created_at.desc',
+      limit: safeLimit
+    });
+    const fallback = await fetchImpl(`${baseUrl}/rest/v1/orders?${baseParams.toString()}`, {
+      method: 'GET',
+      headers
+    });
+    if (fallback.ok) {
+      const rows = (await fallback.json()) as unknown;
+      return Array.isArray(rows) ? (rows as AdminOrderSummary[]) : [];
+    }
+  }
+
+  throw new SupabaseAdminError('No se pudieron listar los pedidos.', response.status);
 }
 
 export async function reviewAdminDeposit(

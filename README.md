@@ -15,12 +15,13 @@ Aplicación web de recargas digitales (Free Fire, Roblox, Blood Strike, PUBG Mob
   - Registro, inicio/cierre de sesión con `onAuthStateChange`, perfil, pedidos, avisos (con badge de no leídos y botón *Marcar leídos*), Luxz Gemas y misiones.
   - **Depósitos Binance Pay:** código único `LXZ-XXXXXXXXXX` (30 min), botón *Copiar código*, cuenta regresiva, tarjeta con ID `1263548233` y slot para QR (`/images/binance-pay-qr.png`), polling automático (se pausa si la pestaña está oculta) y verificación/acreditación atómica e idempotente en servidor (`/api/verify-binance-deposit`) con notificación automática en **Avisos**.
   - **Compras con Saldo LGC (USDT):** `POST /api/create-payment` valida JWT, origen (`Origin`), precios/stock en servidor y datos de jugador, e invoca la RPC atómica e idempotente `purchase_with_wallet`.
-  - **Mercado Pago:** las solicitudes quedan pendientes para aprobación manual desde el panel Admin.
+  - **Mercado Pago (CVU/Alias administrable + comprobante obligatorio):** el admin/owner configura CVU, Alias, Titular y nota desde **Admin**. Al elegir Mercado Pago (tanto en **Mi saldo** como en el **Carrito**), el comprador ve los datos para transferir y debe subir la captura (JPEG/PNG/WebP/AVIF, máx. 5 MB), guardada en el bucket privado `payment-receipts` de Supabase Storage. Los admins/owners la revisan con enlace firmado temporal de 5 minutos y aprueban/rechazan manualmente.
 - **Dashboard Admin (protegido por rol `admin`/`owner`):**
   - Invisible para usuarios normales.
   - Métricas de ventas verificadas/completadas, reembolsos, depósitos pendientes, usuarios y saldos en monederos.
   - Permite aprobar/rechazar depósitos y avanzar pedidos (`en_proceso`, `completado`, `reembolsado` atómico e idempotente) con registro en `admin_audit_logs`.
   - **Apariencia y fondo del sitio (`admin`/`owner`):** permite elegir el tema por defecto (`oscuro`/`claro`), un color sólido o subir una imagen de fondo (JPEG, PNG, WebP o AVIF, máx. 5 MB) a Supabase Storage (`site-backgrounds`), ajustar el oscurecimiento y la nieve decorativa (`/api/admin-theme` y `/api/site-theme`). Los visitantes aún pueden alternar entre modo claro y oscuro desde el botón `☀️/🌙`.
+  - **Bonos y canjes (Luxz Gemas, `admin`/`owner`):** el panel **Admin** permite asignar bonos de Luxz Gemas por SKU (reemplazando el texto fijo `+ bono` por `+ XX Luxz Gemas` únicamente cuando existe bono asignado) y configurar el canje en modo híbrido (tasa global `gems_per_usdt` + costo manual o desactivación por SKU). Las gemas de bono se acreditan al marcar el pedido como `completado`, se revierten si se reembolsa, y los canjes se realizan atómicamente desde el carrito con `bonus_gems = 0`.
   - **Gestión de juegos (solo `owner`):** permite crear/pausar juegos personalizados, buscar SKUs activos en Central One (`/api/admin-catalog`) y agregar/eliminar paquetes sin tocar código ni redesplegar.
 - **Caché de dos niveles y rate-limiting (Upstash Redis opcional):**
   - `centralone-catalog` (120 s), `central-one` (300 s) y `exchange-rates` (60 s) usan caché L1 en memoria y L2 compartida en **Upstash Redis REST** si `UPSTASH_REDIS_REST_URL` y `UPSTASH_REDIS_REST_TOKEN` están configuradas.
@@ -49,13 +50,18 @@ Aplicación web de recargas digitales (Free Fire, Roblox, Blood Strike, PUBG Mob
 | -------- | ------------------------------- | ------------------------------------------------------------------------- |
 | GET      | `/api/public-config`          | Devuelve `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` (nunca secretos) |
 | GET      | `/api/site-theme`             | Configuración pública de tema por defecto y fondo del sitio           |
+| GET      | `/api/mercadopago-config`     | Datos públicos de Mercado Pago (CVU, Alias, Titular)                  |
 | GET      | `/api/exchange-rates`         | Cotizaciones públicas Binance P2P para `ARS`, `VES` y `COP`        |
 | GET      | `/api/central-one`            | Consulta cobertura de Central One (requiere `CENTRALONE_API_KEY`)       |
 | GET      | `/api/centralone-catalog`     | Catálogo público de Central One con margen y catálogo dinámico        |
 | POST     | `/api/create-payment`         | Compra atómica con Saldo LGC (requiere JWT y `Origin` válido)         |
+| POST     | `/api/redeem-gems`            | Canje atómico con Luxz Gemas (`bonus_gems = 0`)                       |
 | POST     | `/api/verify-binance-deposit` | Verifica y acredita depósitos Binance Pay (atómico e idempotente)       |
 | GET/POST | `/api/admin-ops`              | Dashboard y operaciones administrativas (`admin`/`owner`)             |
 | GET/POST | `/api/admin-theme`            | Tema por defecto, color/imagen de fondo (Storage) y nieve (`admin`/`owner`) |
+| GET/POST | `/api/admin-mercadopago`      | Configuración de CVU/Alias/Titular de Mercado Pago (`admin`/`owner`)        |
+| GET/POST | `/api/admin-gems`             | Bonos por SKU y tasa/canjes de Luxz Gemas (`admin`/`owner`)                 |
+| GET/POST | `/api/mercadopago-receipt`    | Subida privada de comprobantes y enlaces firmados temporales                |
 | GET/POST | `/api/admin-catalog`          | Gestión de juegos/SKUs personalizados (`owner`)                        |
 
 Las rutas desconocidas dentro de `/api/*` responden `404` JSON. El resto se delega al binding `ASSETS` (`dist/`).
@@ -116,7 +122,7 @@ npx wrangler login
 npm run deploy:cloudflare
 ```
 
-Configura las variables y secretos en **Cloudflare Dashboard → Workers & Pages → luxz-global-center → Settings → Variables and Secrets** (o con `npx wrangler secret put <NOMBRE>`). Actualiza en Supabase Auth (**URL Configuration**) la **Site URL** y las **Redirect URLs** al dominio de Cloudflare.
+Configura las variables y secretos en **Cloudflare Dashboard → Workers & Pages → luxz-global-center → Settings → Variables and Secrets** (o con `npx wrangler secret put <NOMBRE>`). `wrangler.jsonc` incluye `"keep_vars": true` para que los despliegues automáticos no borren las variables de texto plano configuradas en el dashboard. Actualiza en Supabase Auth (**URL Configuration**) la **Site URL** y las **Redirect URLs** al dominio de Cloudflare.
 
 > **QR real de Binance Pay (opcional):** guarda tu imagen QR real en `static/images/binance-pay-qr.png`.
 
@@ -133,6 +139,8 @@ Ejecútalas manualmente en **Supabase → SQL Editor**:
 7. `ADMIN_DASHBOARD_METRICS_MIGRATION.sql` *(opcional: mejora rendimiento; sin ella usa fallback REST)*
 8. `CATALOG_MANAGEMENT_MIGRATION.sql` *(habilita juegos y SKUs personalizados desde el panel `owner`)*
 9. `SITE_THEME_MIGRATION.sql` *(habilita tabla `site_settings` y bucket público `site-backgrounds` para el fondo administrable)*
+10. `MERCADO_PAGO_RECEIPTS_MIGRATION.sql` *(habilita tabla `payment_settings`, columnas de comprobante, RPC `create_mercadopago_orders` y bucket privado `payment-receipts`)*
+11. `LUXZ_GEMS_SYSTEM_MIGRATION.sql` *(habilita `gem_settings`, `sku_gem_rules`, acreditación/reverso de bonos en `admin_update_order_status` y RPC `redeem_with_gems`)*
 
 Para otorgar rol `owner` una vez:
 

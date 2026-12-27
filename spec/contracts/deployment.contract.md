@@ -1,6 +1,6 @@
 # Cloudflare Deployment HTTP Contract
 
-**Status**: Active | **Version**: 1.3.0
+**Status**: Active | **Version**: 1.5.0
 
 **Producer**: Cloudflare Worker (`worker/index.ts`) + Static Assets (`dist/`)
 
@@ -16,7 +16,8 @@ deployment target of the project.
 
 - Node.js 22.19 or newer with locked dependencies (`npm ci`).
 - Frontend built into `dist/` with `npm run build`.
-- `wrangler.jsonc` declares `main`, `compatibility_flags: ["nodejs_compat"]`, `assets.directory`
+- `wrangler.jsonc` declares `main`, `compatibility_flags: ["nodejs_compat"]`, `keep_vars: true`
+  (so dashboard-configured plaintext vars survive `wrangler deploy`), `assets.directory`
   and the `ASSETS` binding.
 - Environment bindings configured in Cloudflare or local `.dev.vars`:
   - `SUPABASE_URL` (public configuration value)
@@ -32,12 +33,19 @@ deployment target of the project.
 
 ## Authentication and authorization
 
-- `/api/public-config`, `/api/exchange-rates` and `/api/site-theme` are public and unauthenticated.
+- `/api/public-config`, `/api/exchange-rates`, `/api/site-theme` and `/api/mercadopago-config`
+  are public and unauthenticated.
 - `/api/central-one` and `/api/centralone-catalog` require the server-side
   `CENTRALONE_API_KEY`; callers never provide or receive that key or `reseller_price`.
 - `/api/create-payment` and `/api/verify-binance-deposit` require a valid Supabase JWT,
   valid same-origin or allowlisted `Origin` header, and apply per-user rate limiting.
-- `/api/admin-ops` and `/api/admin-theme` require an authenticated `admin` or `owner` role.
+- `/api/admin-ops`, `/api/admin-theme`, `/api/admin-mercadopago` and `/api/admin-gems` require
+  an authenticated `admin` or `owner` role.
+- `/api/redeem-gems` requires a valid Supabase JWT, valid `Origin`, per-user rate limiting and
+  an atomic/idempotent RPC deduction from `gem_transactions`.
+- `/api/mercadopago-receipt` requires a valid Supabase JWT; `GET` issues temporary signed URLs
+  only for the receipt owner or an `admin`/`owner`, and `POST` uploads validated raster receipts
+  into the private `payment-receipts` bucket without auto-approving payments.
 - `/api/admin-catalog` requires an authenticated `owner` role.
 - The browser is never an authorization boundary for financial operations.
 
@@ -52,8 +60,13 @@ deployment target of the project.
 | POST | `/api/create-payment` | JWT + `{ idempotencyKey, items }` | `200` atomic wallet purchase result | `401`/`403`/`409`/`429`/`503` |
 | POST | `/api/verify-binance-deposit` | JWT + `{ depositCode }` | `200` verification/approval result | `401`/`403`/`429`/`503` |
 | GET | `/api/site-theme` | none | `200` public site theme & background JSON, `Cache-Control: public, max-age=60, s-maxage=60` (returns defaults with `no-store` when unconfigured or table missing) | `405` non-GET; `502` unexpected upstream error |
+| GET | `/api/mercadopago-config` | none | `200` public Mercado Pago CVU/Alias/Titular JSON, `Cache-Control: public, max-age=60, s-maxage=60` | `405` non-GET; `502` unexpected upstream error |
 | GET/POST | `/api/admin-ops` | JWT (`admin`/`owner`) | `200` dashboard metrics/actions | `401`/`403`/`429`/`503` |
 | GET/POST | `/api/admin-theme` | JWT (`admin`/`owner`), JSON (`save_theme`/`reset_theme`) or `multipart/form-data` image upload (`<= 5 MB`) | `200` saved theme config or uploaded Storage public URL | `400`/`401`/`403`/`413`/`429`/`502`/`503` |
+| GET/POST | `/api/admin-mercadopago` | JWT (`admin`/`owner`), JSON (`save_mercadopago`) | `200` saved Mercado Pago CVU/Alias/Titular | `400`/`401`/`403`/`429`/`502`/`503` |
+| GET/POST | `/api/admin-gems` | JWT (`admin`/`owner`), JSON (`save_global_rate` \| `save_sku_rule` \| `delete_sku_rule`) | `200` gem settings, rules and catalog SKUs | `400`/`401`/`403`/`429`/`502`/`503` |
+| POST | `/api/redeem-gems` | JWT + `{ idempotencyKey, items }` | `200` atomic Luxz Gemas redemption result (`bonus_gems = 0`) | `400`/`401`/`403`/`409`/`429`/`502`/`503` |
+| GET/POST | `/api/mercadopago-receipt` | JWT; `GET ?path=...` signed URL or `POST multipart/form-data` (`mode=deposit\|order`, `file <= 5 MB`) | `200` temporary signed URL or attached deposit/pending order result | `400`/`401`/`403`/`409`/`413`/`429`/`502`/`503` |
 | GET/POST | `/api/admin-catalog` | JWT (`owner`) | `200` custom games/SKUs management | `401`/`403`/`503` |
 | any | `/api/*` unknown | none | — | `404` `{ error: "Ruta no encontrada" }`, `Cache-Control: no-store` |
 
@@ -76,4 +89,11 @@ Non-`/api/*` requests that do not match a static asset are delegated to `env.ASS
 - Migration (1.3.0): added public `GET /api/site-theme` and authenticated `GET/POST /api/admin-theme`
   for admin/owner-managed default theme, background color/image (via Supabase Storage bucket
   `site-backgrounds`), overlay opacity and snow toggle.
+- Migration (1.4.0): added public `GET /api/mercadopago-config`, authenticated
+  `GET/POST /api/admin-mercadopago` and `GET/POST /api/mercadopago-receipt` (private Storage
+  bucket `payment-receipts`, 5-minute signed URLs, mandatory receipt for Mercado Pago deposits
+  and pending checkout orders).
+- Migration (1.5.0): removed hardcoded `+ bono` labels, added `GET/POST /api/admin-gems` and
+  `POST /api/redeem-gems` (global `gems_per_usdt` rate + per-SKU bonus and override rules,
+  atomic credit on `completado`, reversal on `reembolsado`, and no-loop gem redemption).
 - Rollback: revert Worker/adapter/config changes. SQL migrations remain incremental and untouched.

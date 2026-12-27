@@ -6,6 +6,16 @@ import { escapeHtml as safe } from './html-escape';
 import { createBinancePaymentPoller } from './wallet-binance-poller';
 import { verifyBinanceDeposit } from './wallet-binance-verify';
 import {
+  DEFAULT_MERCADO_PAGO_PUBLIC_CONFIG,
+  fetchMercadoPagoConfig,
+  openSignedReceipt,
+  renderMercadoPagoDetailsHtml,
+  uploadDepositReceipt,
+  validateReceiptFile,
+  type MercadoPagoPublicConfig
+} from './mercadopago-client';
+import {
+  loadWalletDepositReceipts,
   loadWalletDeposits,
   WALLET_DEPOSITS_MISSING_CODES_MESSAGE
 } from './wallet-deposits';
@@ -18,6 +28,7 @@ type WalletTransactionRow = {
 };
 
 type CreatedDepositRow = {
+  id?: string;
   deposit_code?: string;
   expires_at?: string;
 };
@@ -36,6 +47,26 @@ export function createAccountWalletController(deps: {
   onPaymentApproved: () => Promise<void>;
 }): AccountWalletController {
   let activeDepositCode = '';
+  let activeDepositId = '';
+  let pendingListDepositId = '';
+  let mpConfig: MercadoPagoPublicConfig = { ...DEFAULT_MERCADO_PAGO_PUBLIC_CONFIG };
+
+  function renderWalletMpCard(): void {
+    const detailsEl = document.getElementById('walletMpDetails');
+    if (detailsEl) detailsEl.innerHTML = renderMercadoPagoDetailsHtml(mpConfig, 'wallet');
+  }
+
+  void fetchMercadoPagoConfig().then((cfg) => {
+    mpConfig = cfg;
+    renderWalletMpCard();
+  });
+
+  window.addEventListener('lgc:mp-config-updated', (event) => {
+    if (event instanceof CustomEvent && event.detail) {
+      mpConfig = event.detail as MercadoPagoPublicConfig;
+      renderWalletMpCard();
+    }
+  });
 
   const depositCountdown = createDepositCountdown({
     onTick: (state) => {
@@ -89,18 +120,27 @@ export function createAccountWalletController(deps: {
   function reset(): void {
     stopWatchers();
     activeDepositCode = '';
+    activeDepositId = '';
+    pendingListDepositId = '';
     const box = document.getElementById('walletCodeBox');
     if (box) box.hidden = true;
+    const mpReceiptBox = document.getElementById('walletMpReceiptBox');
+    if (mpReceiptBox) mpReceiptBox.hidden = true;
   }
 
   function setWalletInstructions(): void {
     const methodEl = document.getElementById('walletMethod') as HTMLSelectElement | null;
     const infoEl = document.getElementById('walletInstructions');
+    const mpCard = document.getElementById('walletMpCard');
     if (!methodEl || !infoEl) return;
-    infoEl.textContent =
-      methodEl.value === 'Binance'
-        ? 'Binance Pay · ID de destinatario: 1263548233. Envía el monto exacto en USDT e incluye el código LXZ que genere la solicitud en la nota del pago. Detectaremos tu pago automáticamente y te avisaremos aquí y en Avisos.'
-        : 'Mercado Pago Argentina: los datos oficiales de transferencia y el procedimiento de comprobante se habilitarán cuando estén configurados. El código LXZ identifica tu solicitud, pero no confirma el pago.';
+    const isBinance = methodEl.value === 'Binance';
+    infoEl.textContent = isBinance
+      ? 'Binance Pay · ID de destinatario: 1263548233. Envía el monto exacto en USDT e incluye el código LXZ que genere la solicitud en la nota del pago. Detectaremos tu pago automáticamente y te avisaremos aquí y en Avisos.'
+      : 'Mercado Pago Argentina: transfiere al CVU/Alias indicado abajo, genera tu código LXZ y sube la captura del comprobante. Un administrador verificará el pago manualmente.';
+    if (mpCard) {
+      mpCard.hidden = isBinance;
+      if (!isBinance) renderWalletMpCard();
+    }
   }
 
   function updateWalletMethods(): void {
@@ -147,7 +187,10 @@ export function createAccountWalletController(deps: {
         : '<p>Sin movimientos todavía.</p>';
     }
 
-    const depositsResult = await loadWalletDeposits(client);
+    const [depositsResult, receiptMap] = await Promise.all([
+      loadWalletDeposits(client),
+      loadWalletDepositReceipts(client)
+    ]);
     if (depositsResult.errorMessage) {
       depositsEl.innerHTML = `<p>${safe(depositsResult.errorMessage)}</p>`;
       return;
@@ -160,16 +203,40 @@ export function createAccountWalletController(deps: {
     const rows = depositsResult.deposits.length
       ? depositsResult.deposits
           .map((row) => {
+            const receiptInfo = row.deposit_code ? receiptMap.get(row.deposit_code) : undefined;
+            const depositId = row.id ?? receiptInfo?.id ?? '';
+            const receiptPath = row.receipt_path ?? receiptInfo?.receipt_path ?? null;
             const canVerify =
               row.method === 'Binance' && row.status === 'pendiente' && Boolean(row.deposit_code);
+            const isPendingMp = row.method === 'Mercado Pago' && row.status === 'pendiente';
+            const mpStatusNote = isPendingMp
+              ? receiptPath
+                ? ' · Comprobante enviado'
+                : ' · Falta subir comprobante'
+              : '';
+            const actions: string[] = [];
+            if (canVerify) {
+              actions.push(
+                `<button type="button" class="secondary-btn" data-verify-code="${safe(row.deposit_code)}">Verificar pago</button>`
+              );
+            }
+            if (receiptPath) {
+              actions.push(
+                `<button type="button" class="secondary-btn" data-view-receipt="${safe(receiptPath)}">Ver comprobante</button>`
+              );
+            } else if (isPendingMp && depositId) {
+              actions.push(
+                `<button type="button" class="secondary-btn" data-upload-receipt-id="${safe(depositId)}">Subir comprobante</button>`
+              );
+            }
             return (
               `<div class="account-row"><b>${Number(row.amount_usdt).toFixed(2)} USDT · ${safe(row.method)}</b>` +
-              `<small>${safe(row.country)} · ${safe(row.status)}` +
+              `<small>${safe(row.country)} · ${safe(row.status)}${mpStatusNote}` +
               `${row.deposit_code ? ` · Código: ${safe(row.deposit_code)}` : ''}` +
               `${row.expires_at ? ` · Vence: ${new Date(row.expires_at).toLocaleString('es-AR')}` : ''}` +
               `${row.payment_reference ? ` · Ref.: ${safe(row.payment_reference)}` : ''}` +
               ` · ${new Date(row.created_at).toLocaleString('es-AR')}</small>` +
-              `${canVerify ? `<button type="button" class="secondary-btn" data-verify-code="${safe(row.deposit_code)}">Verificar pago</button>` : ''}` +
+              `${actions.length ? `<div class="admin-row-actions">${actions.join('')}</div>` : ''}` +
               `</div>`
             );
           })
@@ -238,11 +305,118 @@ export function createAccountWalletController(deps: {
     void handleVerifyDeposit(activeDepositCode, event.currentTarget as HTMLButtonElement);
   });
 
+  document.getElementById('walletMpCard')?.addEventListener('click', (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLButtonElement)) return;
+    const text = target.dataset.mpCopy;
+    const label = target.dataset.mpLabel ?? 'dato';
+    if (!text) return;
+    void copyTextWithFeedback(text, target, {
+      copiedLabel: `${label} copiado`,
+      defaultLabel: `Copiar ${label}`,
+      fallbackLabel: text
+    });
+  });
+
+  async function handleDepositReceiptUpload(
+    depositId: string,
+    file: File,
+    button?: HTMLButtonElement | null
+  ): Promise<void> {
+    const validationErr = validateReceiptFile(file);
+    if (validationErr) {
+      deps.setMessage('walletStatus', validationErr);
+      return;
+    }
+    const client = deps.getClient();
+    if (!client || !deps.hasUser()) {
+      deps.setMessage('walletStatus', 'Inicia sesión para subir tu comprobante.');
+      return;
+    }
+    const original = button?.textContent ?? 'Subir comprobante';
+    if (button) {
+      button.disabled = true;
+      button.textContent = 'Subiendo…';
+    }
+    deps.setMessage('walletStatus', 'Subiendo comprobante de Mercado Pago…');
+    try {
+      const {
+        data: { session }
+      } = await client.auth.getSession();
+      const res = await uploadDepositReceipt(session?.access_token ?? '', { depositId, file });
+      deps.setMessage('walletStatus', res.ok ? `✅ ${res.message}` : res.message);
+      if (res.ok) {
+        const box = document.getElementById('walletMpReceiptBox');
+        if (box) box.hidden = true;
+        const input = document.getElementById('walletMpReceiptFile') as HTMLInputElement | null;
+        if (input) input.value = '';
+        await loadWallet();
+      }
+    } finally {
+      if (button) {
+        button.disabled = false;
+        button.textContent = original;
+      }
+    }
+  }
+
+  document.getElementById('walletUploadMpReceipt')?.addEventListener('click', (event) => {
+    const input = document.getElementById('walletMpReceiptFile') as HTMLInputElement | null;
+    const file = input?.files?.[0];
+    if (!activeDepositId) {
+      deps.setMessage('walletStatus', 'Primero genera una solicitud de depósito de Mercado Pago.');
+      return;
+    }
+    if (!file) {
+      deps.setMessage('walletStatus', 'Selecciona la captura del comprobante.');
+      return;
+    }
+    void handleDepositReceiptUpload(
+      activeDepositId,
+      file,
+      event.currentTarget as HTMLButtonElement
+    );
+  });
+
+  document.getElementById('walletListReceiptFile')?.addEventListener('change', (event) => {
+    const input = event.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    const targetId = pendingListDepositId;
+    input.value = '';
+    pendingListDepositId = '';
+    if (file && targetId) {
+      void handleDepositReceiptUpload(targetId, file);
+    }
+  });
+
   document.getElementById('depositsList')?.addEventListener('click', (event) => {
     const target = event.target;
     if (!(target instanceof HTMLButtonElement)) return;
     const code = target.dataset.verifyCode;
-    if (code) void handleVerifyDeposit(code, target);
+    if (code) {
+      void handleVerifyDeposit(code, target);
+      return;
+    }
+    const receiptPath = target.dataset.viewReceipt;
+    if (receiptPath) {
+      void (async () => {
+        const client = deps.getClient();
+        if (!client) return;
+        const {
+          data: { session }
+        } = await client.auth.getSession();
+        await openSignedReceipt(session?.access_token ?? '', receiptPath, (msg) =>
+          deps.setMessage('walletStatus', msg)
+        );
+      })();
+      return;
+    }
+    const uploadId = target.dataset.uploadReceiptId;
+    if (uploadId) {
+      pendingListDepositId = uploadId;
+      const listInput = document.getElementById('walletListReceiptFile') as HTMLInputElement | null;
+      listInput?.click();
+    }
   });
 
   document.getElementById('walletCountry')?.addEventListener('change', updateWalletMethods);
@@ -299,6 +473,7 @@ export function createAccountWalletController(deps: {
     const refEl = document.getElementById('walletReference') as HTMLInputElement | null;
     if (refEl) refEl.value = '';
     activeDepositCode = created.deposit_code;
+    activeDepositId = typeof created.id === 'string' ? created.id : '';
 
     const codeValueEl = document.getElementById('walletCodeValue');
     if (codeValueEl) codeValueEl.textContent = created.deposit_code;
@@ -313,6 +488,8 @@ export function createAccountWalletController(deps: {
     if (verifyBtn) verifyBtn.hidden = !isBinance;
     const binanceCard = document.getElementById('walletBinanceCard');
     if (binanceCard) binanceCard.hidden = !isBinance;
+    const mpReceiptBox = document.getElementById('walletMpReceiptBox');
+    if (mpReceiptBox) mpReceiptBox.hidden = isBinance;
     const codeBox = document.getElementById('walletCodeBox');
     if (codeBox) codeBox.hidden = false;
 
@@ -324,9 +501,10 @@ export function createAccountWalletController(deps: {
       );
     } else {
       binancePoller.stop();
+      renderWalletMpCard();
       deps.setMessage(
         'walletStatus',
-        'Código generado. Tu depósito sigue pendiente: el saldo no se acredita automáticamente.'
+        'Código generado. Realiza la transferencia en Mercado Pago y sube la captura del comprobante abajo.'
       );
     }
 

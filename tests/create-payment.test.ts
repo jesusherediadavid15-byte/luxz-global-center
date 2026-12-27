@@ -177,9 +177,10 @@ describe('create-payment wallet purchase service', () => {
         {
           sku: 'C1-1VV8KDEM',
           game_name: 'Free Fire',
-          product_name: '110 + bono',
+          product_name: '110',
           price_usdt: 0.74,
-          player_data: { ffUid: '999888' }
+          player_data: { ffUid: '999888' },
+          bonus_gems: 0
         }
       ]
     });

@@ -1,5 +1,18 @@
 import { API_ENDPOINTS } from './api-endpoints';
-import { bindBinanceQrImage, copyBinancePayId } from './binance-pay-info';
+import { bindBinanceQrImage, copyBinancePayId, copyTextWithFeedback } from './binance-pay-info';
+import {
+  formatBonusGemsLabel,
+  stripLegacyBonoSuffix,
+  submitGemsRedemption
+} from './gems-client';
+import {
+  DEFAULT_MERCADO_PAGO_PUBLIC_CONFIG,
+  fetchMercadoPagoConfig,
+  renderMercadoPagoDetailsHtml,
+  submitMercadoPagoOrder,
+  validateReceiptFile,
+  type MercadoPagoPublicConfig
+} from './mercadopago-client';
 import { INITIAL_GAMES } from './catalog-data';
 import { initThemeToggle } from './theme-toggle';
 import { applySiteTheme, loadAndApplySiteTheme, normalizeSiteThemePayload } from './site-theme';
@@ -59,6 +72,8 @@ const checkoutFieldValues = new Map<string, string>();
 let catalogGames: StoreGame[] = INITIAL_GAMES;
 let outOfStockKeys = new Set<string>();
 let skuByKey = new Map<string, string>();
+let bonusGemsByKey = new Map<string, number>();
+let redeemGemsByKey = new Map<string, number>();
 let pendingIdempotencyKey: string | null = null;
 
 function persistCurrentCart(): void {
@@ -205,6 +220,8 @@ async function refreshCatalog(): Promise<void> {
     catalogGames = applied.games;
     outOfStockKeys = applied.outOfStockKeys;
     skuByKey = applied.skuByKey;
+    bonusGemsByKey = applied.bonusGemsByKey;
+    redeemGemsByKey = applied.redeemGemsByKey;
     cart = syncCartItemPrices(cart, catalogGames);
     if (catalogView.hidden) renderGames($<HTMLInputElement>('#gameSearch').value);
     else renderProducts();
@@ -344,12 +361,24 @@ function renderProducts(): void {
             : outOfStock
               ? 'Sin stock'
               : 'Enviar al carrito';
+          const itemKey = makeItemKey(game.id, p[0]);
+          const bonusGems = bonusGemsByKey.get(itemKey) ?? 0;
+          const bonusLabel = formatBonusGemsLabel(bonusGems);
+          const redeemCost = !unavailable && !outOfStock ? redeemGemsByKey.get(itemKey) ?? 0 : 0;
+          const cleanName = stripLegacyBonoSuffix(p[0]);
+          const nameHtml = bonusLabel
+            ? `${escapeHtml(cleanName)} <span class="gem-bonus-tag">${escapeHtml(bonusLabel)}</span>`
+            : escapeHtml(cleanName);
+          const redeemHtml =
+            redeemCost > 0
+              ? `<div class="gem-redeem-tag">💎 ${redeemCost.toLocaleString('es-AR')} Luxz Gemas</div>`
+              : '';
           const priceLabel = unavailable ? 'Precio por configurar' : `${escapeHtml(p[1])} USDT`;
 
           return (
             `<article class="product">` +
-            `<div><div class="product-name">${escapeHtml(p[0])}</div>` +
-            `<div class="product-type">${escapeHtml(p[3] ?? game.name)}</div></div>` +
+            `<div><div class="product-name">${nameHtml}</div>` +
+            `<div class="product-type">${escapeHtml(p[3] ?? game.name)}</div>${redeemHtml}</div>` +
             `<div class="product-bottom">` +
             `<div class="price">${priceLabel}<small>${escapeHtml(sublabel)}</small></div>` +
             `<button class="add" data-i="${i}" ${unavailable || outOfStock ? 'disabled' : ''}>${buttonLabel}</button>` +
@@ -407,6 +436,29 @@ function renderCart(resetFeedback = true): void {
     }
   });
   renderPlayerFields($('#playerFields'), cart, checkoutFieldValues);
+  renderCheckoutGemsSummary();
+}
+
+function renderCheckoutGemsSummary(): void {
+  const summaryEl = document.getElementById('checkoutGemsSummary');
+  if (!summaryEl) return;
+  if (!cart.length) {
+    summaryEl.textContent = 'Agrega productos al carrito para calcular las gemas necesarias.';
+    return;
+  }
+  let totalGems = 0;
+  const unavailableNames: string[] = [];
+  for (const entry of cart) {
+    const gameId = entry.gameId || catalogGames.find((g) => g.name === entry.game)?.id || '';
+    const cost = redeemGemsByKey.get(makeItemKey(gameId, entry.item[0])) ?? 0;
+    if (cost <= 0) unavailableNames.push(`${entry.game} · ${stripLegacyBonoSuffix(entry.item[0])}`);
+    else totalGems += cost;
+  }
+  if (unavailableNames.length > 0) {
+    summaryEl.textContent = `No canjeable con gemas: ${unavailableNames.join(', ')}.`;
+  } else {
+    summaryEl.textContent = `Costo total del canje: 💎 ${totalGems.toLocaleString('es-AR')} Luxz Gemas (los canjes no generan gemas de bono).`;
+  }
 }
 
 function handlePlayerFieldEvent(event: Event): void {
@@ -424,6 +476,77 @@ function handlePlayerFieldEvent(event: Event): void {
 
 $('#playerFields').addEventListener('input', handlePlayerFieldEvent);
 $('#playerFields').addEventListener('change', handlePlayerFieldEvent);
+
+document.getElementById('payWithGems')?.addEventListener('click', async () => {
+  const status = $<HTMLElement>('#checkoutStatus');
+  const button = document.getElementById('payWithGems') as HTMLButtonElement | null;
+  status.textContent = '';
+
+  if (!cart.length) {
+    status.textContent = 'Agrega al menos un producto y vuelve a intentarlo.';
+    return;
+  }
+
+  const values = collectValidatedPlayerValues(cart, $('#playerFields'), status);
+  if (!values) return;
+
+  const accessToken = await getAccountAccessToken();
+  if (!accessToken) {
+    status.textContent = 'Inicia sesión en Mi cuenta para canjear Luxz Gemas.';
+    return;
+  }
+
+  if (!skuByKey.size) await refreshCatalog();
+
+  const items: WalletPurchaseItemInput[] = [];
+  for (const entry of cart) {
+    const gameId = entry.gameId || catalogGames.find((g) => g.name === entry.game)?.id || '';
+    const key = makeItemKey(gameId, entry.item[0]);
+    const sku = skuByKey.get(key);
+    if (!sku) {
+      status.textContent = `No se pudo resolver el SKU de ${entry.game} · ${entry.item[0]}. Intenta recargar la página.`;
+      return;
+    }
+    const cost = redeemGemsByKey.get(key) ?? 0;
+    if (cost <= 0) {
+      status.textContent = `${entry.game} · ${stripLegacyBonoSuffix(entry.item[0])} no está habilitado para canje con gemas.`;
+      return;
+    }
+    const playerData: Record<string, string> = {};
+    for (const field of getRequiredCheckoutFields([entry.game])) {
+      playerData[field.id] = values.get(field.id) ?? '';
+    }
+    items.push({ sku, playerData });
+  }
+
+  if (!pendingIdempotencyKey) pendingIdempotencyKey = createPurchaseIdempotencyKey();
+  if (button) {
+    button.disabled = true;
+    button.textContent = 'Canjeando gemas…';
+  }
+  status.textContent = 'Validando saldo de Luxz Gemas…';
+  try {
+    const outcome = await submitGemsRedemption(accessToken, {
+      idempotencyKey: pendingIdempotencyKey,
+      items
+    });
+    if (outcome.ok) {
+      cart = [];
+      persistCurrentCart();
+      resetPurchaseAttempt();
+      renderCart(false);
+      status.textContent = `✅ ${outcome.message}`;
+      await refreshAccountData();
+    } else {
+      status.textContent = outcome.message;
+    }
+  } finally {
+    if (button) {
+      button.disabled = false;
+      button.textContent = 'Canjear con Luxz Gemas';
+    }
+  }
+});
 
 document.getElementById('payWithWallet')?.addEventListener('click', async () => {
   const status = $<HTMLElement>('#checkoutStatus');
@@ -487,6 +610,153 @@ document.getElementById('payWithWallet')?.addEventListener('click', async () => 
     if (button) {
       button.disabled = false;
       button.textContent = 'Pagar con saldo LGC';
+    }
+  }
+});
+
+let mpConfig: MercadoPagoPublicConfig = { ...DEFAULT_MERCADO_PAGO_PUBLIC_CONFIG };
+let checkoutPreviewObjectUrl: string | null = null;
+
+function renderCheckoutMpCard(): void {
+  const details = document.getElementById('checkoutMpDetails');
+  if (details) details.innerHTML = renderMercadoPagoDetailsHtml(mpConfig, 'checkout');
+}
+
+function clearCheckoutMpReceipt(): void {
+  const fileInput = document.getElementById('checkoutMpReceiptFile') as HTMLInputElement | null;
+  if (fileInput) fileInput.value = '';
+  const preview = document.getElementById('checkoutMpReceiptPreview') as HTMLImageElement | null;
+  if (preview) {
+    preview.removeAttribute('src');
+    preview.hidden = true;
+  }
+  if (checkoutPreviewObjectUrl) {
+    URL.revokeObjectURL(checkoutPreviewObjectUrl);
+    checkoutPreviewObjectUrl = null;
+  }
+}
+
+document.getElementById('checkoutMpBox')?.addEventListener('click', (event) => {
+  const target = event.target;
+  if (!(target instanceof HTMLButtonElement)) return;
+  const text = target.dataset.mpCopy;
+  const label = target.dataset.mpLabel ?? 'dato';
+  if (!text) return;
+  void copyTextWithFeedback(text, target, {
+    copiedLabel: `${label} copiado`,
+    defaultLabel: `Copiar ${label}`,
+    fallbackLabel: text
+  });
+});
+
+document.getElementById('checkoutMpReceiptFile')?.addEventListener('change', (event) => {
+  const input = event.currentTarget as HTMLInputElement;
+  const file = input.files?.[0] ?? null;
+  const preview = document.getElementById('checkoutMpReceiptPreview') as HTMLImageElement | null;
+  const status = $<HTMLElement>('#checkoutStatus');
+
+  if (checkoutPreviewObjectUrl) {
+    URL.revokeObjectURL(checkoutPreviewObjectUrl);
+    checkoutPreviewObjectUrl = null;
+  }
+  if (!file) {
+    if (preview) {
+      preview.removeAttribute('src');
+      preview.hidden = true;
+    }
+    return;
+  }
+  const err = validateReceiptFile(file);
+  if (err) {
+    status.textContent = err;
+    input.value = '';
+    if (preview) {
+      preview.removeAttribute('src');
+      preview.hidden = true;
+    }
+    return;
+  }
+  status.textContent = '';
+  if (preview) {
+    checkoutPreviewObjectUrl = URL.createObjectURL(file);
+    preview.src = checkoutPreviewObjectUrl;
+    preview.hidden = false;
+  }
+});
+
+document.getElementById('payWithMercadoPago')?.addEventListener('click', async () => {
+  const status = $<HTMLElement>('#checkoutStatus');
+  const button = document.getElementById('payWithMercadoPago') as HTMLButtonElement | null;
+  status.textContent = '';
+
+  if (!cart.length) {
+    status.textContent = 'Agrega al menos un producto y vuelve a intentarlo.';
+    return;
+  }
+
+  const fileInput = document.getElementById('checkoutMpReceiptFile') as HTMLInputElement | null;
+  const file = fileInput?.files?.[0] ?? null;
+  const fileErr = validateReceiptFile(file);
+  if (fileErr || !file) {
+    status.textContent = fileErr ?? 'Adjunta la captura de la transferencia.';
+    fileInput?.focus();
+    return;
+  }
+
+  const values = collectValidatedPlayerValues(cart, $('#playerFields'), status);
+  if (!values) return;
+
+  const accessToken = await getAccountAccessToken();
+  if (!accessToken) {
+    status.textContent = 'Inicia sesión en Mi cuenta para enviar tu pedido con Mercado Pago.';
+    return;
+  }
+
+  if (!skuByKey.size) await refreshCatalog();
+
+  const items: WalletPurchaseItemInput[] = [];
+  for (const entry of cart) {
+    const gameId = entry.gameId || catalogGames.find((g) => g.name === entry.game)?.id || '';
+    const sku = skuByKey.get(makeItemKey(gameId, entry.item[0]));
+    if (!sku) {
+      status.textContent = `No se pudo resolver el SKU de ${entry.game} · ${entry.item[0]}. Intenta recargar la página.`;
+      return;
+    }
+    const playerData: Record<string, string> = {};
+    for (const field of getRequiredCheckoutFields([entry.game])) {
+      playerData[field.id] = values.get(field.id) ?? '';
+    }
+    items.push({ sku, playerData });
+  }
+
+  if (!pendingIdempotencyKey) pendingIdempotencyKey = createPurchaseIdempotencyKey();
+  if (button) {
+    button.disabled = true;
+    button.textContent = 'Enviando comprobante…';
+  }
+  status.textContent = 'Subiendo tu captura y registrando el pedido…';
+
+  try {
+    const outcome = await submitMercadoPagoOrder(accessToken, {
+      idempotencyKey: pendingIdempotencyKey,
+      items,
+      file
+    });
+    if (outcome.ok) {
+      cart = [];
+      persistCurrentCart();
+      resetPurchaseAttempt();
+      clearCheckoutMpReceipt();
+      renderCart(false);
+      status.textContent = `✅ ${outcome.message}`;
+      await refreshAccountData();
+    } else {
+      status.textContent = outcome.message;
+    }
+  } finally {
+    if (button) {
+      button.disabled = false;
+      button.textContent = 'Enviar pedido con comprobante';
     }
   }
 });
@@ -590,8 +860,19 @@ window.addEventListener('lgc:site-theme-updated', (event) => {
   }
 });
 
+window.addEventListener('lgc:mp-config-updated', (event) => {
+  if (event instanceof CustomEvent && event.detail) {
+    mpConfig = event.detail as MercadoPagoPublicConfig;
+    renderCheckoutMpCard();
+  }
+});
+
 initThemeToggle();
 void loadAndApplySiteTheme();
+void fetchMercadoPagoConfig().then((cfg) => {
+  mpConfig = cfg;
+  renderCheckoutMpCard();
+});
 renderGames();
 renderCart();
 void refreshRates();

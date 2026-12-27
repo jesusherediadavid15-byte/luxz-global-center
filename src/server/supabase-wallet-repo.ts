@@ -31,6 +31,7 @@ export type PurchaseOrderItemPayload = {
   product_name: string;
   price_usdt: number;
   player_data: Record<string, string>;
+  bonus_gems?: number;
 };
 
 export type PurchaseRpcRow = {

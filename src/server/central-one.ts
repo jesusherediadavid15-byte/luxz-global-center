@@ -7,6 +7,7 @@ import {
 import { getCachedCentralOneCoverage } from './centralone-coverage-service.ts';
 import { CENTRALONE_STORE_MAP, mergeStoreMappings } from './centralone-store-map.ts';
 import type { ServerEnv } from './env.ts';
+import { getCachedGemsSnapshot } from './gems-service.ts';
 import { jsonResponse, methodNotAllowed } from './http.ts';
 import { createRedisClientFromEnv } from './redis-client.ts';
 import { listDynamicCatalog } from './supabase-catalog-repo.ts';
@@ -60,10 +61,14 @@ export async function handleCentralOneCatalog(method: string, env: ServerEnv): P
 
   try {
     const marginPercent = resolveMarginPercent(env.CENTRALONE_MARGIN_PERCENT);
+    const redis = createRedisClientFromEnv(env);
     const supabase = readSupabaseConfig(env);
-    const dynamic = supabase
-      ? await listDynamicCatalog(supabase, { includeInactive: false })
-      : { games: [], items: [] };
+    const [dynamic, gemsSnapshot] = await Promise.all([
+      supabase
+        ? listDynamicCatalog(supabase, { includeInactive: false })
+        : Promise.resolve({ games: [], items: [] }),
+      getCachedGemsSnapshot(supabase, redis)
+    ]);
     const storeMap = mergeStoreMappings(CENTRALONE_STORE_MAP, dynamic.games, dynamic.items);
     const dynamicGames: PublicDynamicGame[] = dynamic.games.map((game) => ({
       id: game.id,
@@ -76,13 +81,14 @@ export async function handleCentralOneCatalog(method: string, env: ServerEnv): P
     const rawCatalog = await fetchCachedCentralOneCatalog(
       apiKey,
       fetch,
-      createRedisClientFromEnv(env),
+      redis,
       storeMap
     );
     const publicCatalog = transformCentralOneCatalog(rawCatalog, {
       marginPercent,
       storeMap,
-      dynamicGames
+      dynamicGames,
+      gemsSnapshot
     });
     return jsonResponse(publicCatalog, 200, { 'cache-control': 'public, max-age=60' });
   } catch {

@@ -11,6 +11,7 @@ export const WALLET_DEPOSITS_MISSING_CODES_MESSAGE =
   'Falta ejecutar WALLET_CODES_MIGRATION.sql en Supabase para mostrar códigos LXZ y vencimientos.';
 
 export type WalletDeposit = {
+  id?: string;
   amount_usdt: number | string;
   method: string;
   country: string;
@@ -18,6 +19,7 @@ export type WalletDeposit = {
   payment_reference?: string | null;
   deposit_code?: string | null;
   expires_at?: string | null;
+  receipt_path?: string | null;
   created_at: string;
 };
 
@@ -151,4 +153,31 @@ export async function loadWalletDeposits(
     missingCodeColumns: false,
     errorMessage: formatWalletDepositsError(full.error)
   };
+}
+
+export async function loadWalletDepositReceipts(
+  client: WalletDepositsQueryClient
+): Promise<Map<string, { id: string; receipt_path: string | null }>> {
+  const map = new Map<string, { id: string; receipt_path: string | null }>();
+  try {
+    const { data, error } = await client
+      .from('wallet_deposits')
+      .select('id,deposit_code,receipt_path')
+      .order('created_at', { ascending: false })
+      .limit(30);
+    if (error || !Array.isArray(data)) return map;
+    for (const row of data) {
+      if (!row || typeof row !== 'object') continue;
+      const rec = row as Record<string, unknown>;
+      if (typeof rec.deposit_code === 'string' && typeof rec.id === 'string') {
+        map.set(rec.deposit_code, {
+          id: rec.id,
+          receipt_path: typeof rec.receipt_path === 'string' ? rec.receipt_path : null
+        });
+      }
+    }
+  } catch {
+    // Graceful degradation before MERCADO_PAGO_RECEIPTS_MIGRATION.sql is applied.
+  }
+  return map;
 }

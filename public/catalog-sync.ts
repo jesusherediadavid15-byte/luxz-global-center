@@ -26,6 +26,8 @@ export type LiveCatalogItem = {
   priceUsdt: number | null;
   inStock: boolean;
   sku?: string;
+  bonusGems?: number;
+  redeemGemsCost?: number | null;
 };
 
 export type LiveCatalogPayload = {
@@ -38,6 +40,8 @@ export type AppliedCatalogResult = {
   games: StoreGame[];
   outOfStockKeys: Set<string>;
   skuByKey: Map<string, string>;
+  bonusGemsByKey: Map<string, number>;
+  redeemGemsByKey: Map<string, number>;
   updatedCount: number;
   outOfStockCount: number;
   updatedAt: string | null;
@@ -88,6 +92,8 @@ export function applyLiveCatalog(
 
   const outOfStockKeys = new Set<string>();
   const skuByKey = new Map<string, string>();
+  const bonusGemsByKey = new Map<string, number>();
+  const redeemGemsByKey = new Map<string, number>();
   let updatedCount = 0;
 
   const games: StoreGame[] = baseGames.map((game) => {
@@ -98,6 +104,16 @@ export function applyLiveCatalog(
 
       if (typeof live.sku === 'string' && live.sku.trim().length > 0) {
         skuByKey.set(key, live.sku.trim());
+      }
+      if (typeof live.bonusGems === 'number' && Number.isFinite(live.bonusGems) && live.bonusGems > 0) {
+        bonusGemsByKey.set(key, Math.floor(live.bonusGems));
+      }
+      if (
+        typeof live.redeemGemsCost === 'number' &&
+        Number.isFinite(live.redeemGemsCost) &&
+        live.redeemGemsCost > 0
+      ) {
+        redeemGemsByKey.set(key, Math.ceil(live.redeemGemsCost));
       }
 
       const hasValidPrice =
@@ -133,6 +149,20 @@ export function applyLiveCatalog(
         if (typeof live.sku === 'string' && live.sku.trim().length > 0) {
           skuByKey.set(key, live.sku.trim());
         }
+        if (
+          typeof live.bonusGems === 'number' &&
+          Number.isFinite(live.bonusGems) &&
+          live.bonusGems > 0
+        ) {
+          bonusGemsByKey.set(key, Math.floor(live.bonusGems));
+        }
+        if (
+          typeof live.redeemGemsCost === 'number' &&
+          Number.isFinite(live.redeemGemsCost) &&
+          live.redeemGemsCost > 0
+        ) {
+          redeemGemsByKey.set(key, Math.ceil(live.redeemGemsCost));
+        }
         const hasValidPrice =
           typeof live.priceUsdt === 'number' && Number.isFinite(live.priceUsdt) && live.priceUsdt > 0;
         if (!live.inStock) outOfStockKeys.add(key);
@@ -158,6 +188,8 @@ export function applyLiveCatalog(
     games,
     outOfStockKeys,
     skuByKey,
+    bonusGemsByKey,
+    redeemGemsByKey,
     updatedCount,
     outOfStockCount: outOfStockKeys.size,
     updatedAt: typeof payload.updatedAt === 'string' ? payload.updatedAt : null

@@ -50,4 +50,15 @@ describe('GitHub Actions CI workflow', () => {
     ];
     expect(isVersionAtLeast(actual, minimum)).toBe(true);
   });
+
+  it('keeps dashboard-managed runtime vars and nodejs_compat in wrangler.jsonc', () => {
+    const raw = readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
+    const config = JSON.parse(raw) as {
+      keep_vars?: boolean;
+      compatibility_flags?: string[];
+    };
+
+    expect(config.keep_vars).toBe(true);
+    expect(config.compatibility_flags).toContain('nodejs_compat');
+  });
 });

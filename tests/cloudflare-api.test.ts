@@ -7,6 +7,12 @@ import { clearCentralOneCoverageCache } from '../src/server/centralone-coverage-
 import { handleCreatePayment } from '../src/server/create-payment.ts';
 import { clearExchangeRatesCache } from '../src/server/exchange-rates-service.ts';
 import { handleExchangeRates } from '../src/server/exchange-rates.ts';
+import { handleAdminGems, handleRedeemGems } from '../src/server/gems.ts';
+import {
+  handleAdminMercadoPago,
+  handleMercadoPagoConfig,
+  handleMercadoPagoReceipt
+} from '../src/server/mercadopago.ts';
 import { handlePublicConfig } from '../src/server/public-config.ts';
 import { handleAdminTheme, handleSiteTheme } from '../src/server/site-theme.ts';
 import { handleVerifyBinanceDeposit } from '../src/server/verify-binance-deposit.ts';
@@ -262,6 +268,36 @@ describe('Cloudflare API handlers', () => {
         {}
       );
       expect(siteTheme.status).toBe(200);
+
+      const mpConfig = await handleMercadoPagoConfig(
+        new Request('https://luxz.example/api/mercadopago-config', { method: 'GET' }),
+        {}
+      );
+      expect(mpConfig.status).toBe(200);
+
+      const adminMp = await handleAdminMercadoPago(
+        new Request('https://luxz.example/api/admin-mercadopago', { method: 'GET' }),
+        {}
+      );
+      expect(adminMp.status).toBe(503);
+
+      const mpReceipt = await handleMercadoPagoReceipt(
+        new Request('https://luxz.example/api/mercadopago-receipt', { method: 'GET' }),
+        {}
+      );
+      expect(mpReceipt.status).toBe(503);
+
+      const adminGems = await handleAdminGems(
+        new Request('https://luxz.example/api/admin-gems', { method: 'GET' }),
+        {}
+      );
+      expect(adminGems.status).toBe(503);
+
+      const redeemGems = await handleRedeemGems(
+        new Request('https://luxz.example/api/redeem-gems', { method: 'POST', body: '{}' }),
+        {}
+      );
+      expect(redeemGems.status).toBe(503);
     });
 
     it('rejects unsupported methods with 405', async () => {

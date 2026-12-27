@@ -6,8 +6,11 @@ import {
 } from './admin-client';
 import { createOwnerCatalogController } from './admin-catalog-ui';
 import { renderAdminMetricsHtml, renderAdminUsersHtml } from './admin-dashboard-view';
+import { createAdminGemsController } from './admin-gems-ui';
+import { createAdminMercadoPagoController } from './admin-mercadopago-ui';
 import { createAdminThemeController } from './admin-theme-ui';
 import { escapeHtml as safe } from './html-escape';
+import { openSignedReceipt } from './mercadopago-client';
 
 export type AccountAdminController = {
   checkAccess: (userId: string) => Promise<void>;
@@ -47,6 +50,20 @@ export function createAccountAdminController(deps: {
     }
   });
 
+  const adminMercadoPago = createAdminMercadoPagoController({
+    getAccessToken,
+    onConfigUpdated: (config) => {
+      window.dispatchEvent(new CustomEvent('lgc:mp-config-updated', { detail: config }));
+    }
+  });
+
+  const adminGems = createAdminGemsController({
+    getAccessToken,
+    onGemsUpdated: () => {
+      window.dispatchEvent(new CustomEvent('lgc:catalog-refresh'));
+    }
+  });
+
   const ownerCatalog = createOwnerCatalogController({
     getAccessToken,
     onCatalogUpdated: () => {
@@ -57,6 +74,8 @@ export function createAccountAdminController(deps: {
   function reset(): void {
     isAdmin = false;
     adminTheme.setVisible(false);
+    adminMercadoPago.setVisible(false);
+    adminGems.setVisible(false);
     ownerCatalog.setVisible(false);
     const adminTab = document.getElementById('tab-admin-button');
     if (adminTab) adminTab.hidden = true;
@@ -110,6 +129,12 @@ export function createAccountAdminController(deps: {
     adminTheme.setVisible(true);
     void adminTheme.load();
 
+    adminMercadoPago.setVisible(true);
+    void adminMercadoPago.load();
+
+    adminGems.setVisible(true);
+    void adminGems.load();
+
     const isOwner = res.role === 'owner';
     ownerCatalog.setVisible(isOwner);
     if (isOwner) void ownerCatalog.load();
@@ -118,20 +143,29 @@ export function createAccountAdminController(deps: {
       ? res.deposits
           .map((deposit) => {
             const pending = deposit.status === 'pendiente';
+            const hasReceipt = Boolean(deposit.receipt_path);
+            const actions: string[] = [];
+            if (hasReceipt && deposit.receipt_path) {
+              actions.push(
+                `<button type="button" class="secondary-btn" data-view-receipt="${safe(deposit.receipt_path)}">Ver comprobante</button>`
+              );
+            }
+            if (pending) {
+              actions.push(
+                `<button type="button" class="secondary-btn" data-admin-deposit="${safe(deposit.id)}" data-decision="aprobado">Aprobar</button>`
+              );
+              actions.push(
+                `<button type="button" class="secondary-btn btn-danger" data-admin-deposit="${safe(deposit.id)}" data-decision="rechazado">Rechazar</button>`
+              );
+            }
             return (
               `<div class="account-row"><b>${Number(deposit.amount_usdt).toFixed(2)} USDT · ${safe(deposit.method)} (${safe(deposit.status)})</b>` +
               `<small>${safe(deposit.country)}` +
               `${deposit.deposit_code ? ` · ${safe(deposit.deposit_code)}` : ''}` +
               `${deposit.payment_reference ? ` · Ref.: ${safe(deposit.payment_reference)}` : ''}` +
+              `${hasReceipt ? ' · Comprobante adjunto' : ''}` +
               ` · ${new Date(deposit.created_at).toLocaleString('es-AR')}</small>` +
-              `${
-                pending
-                  ? `<div class="admin-row-actions">` +
-                    `<button type="button" class="secondary-btn" data-admin-deposit="${safe(deposit.id)}" data-decision="aprobado">Aprobar</button>` +
-                    `<button type="button" class="secondary-btn btn-danger" data-admin-deposit="${safe(deposit.id)}" data-decision="rechazado">Rechazar</button>` +
-                    `</div>`
-                  : ''
-              }</div>`
+              `${actions.length ? `<div class="admin-row-actions">${actions.join('')}</div>` : ''}</div>`
             );
           })
           .join('')
@@ -141,7 +175,19 @@ export function createAccountAdminController(deps: {
       ? res.orders
           .map((order) => {
             const actions: string[] = [];
-            if (order.status === 'pago_verificado') {
+            if (order.receipt_path) {
+              actions.push(
+                `<button type="button" class="secondary-btn" data-view-receipt="${safe(order.receipt_path)}">Ver comprobante</button>`
+              );
+            }
+            if (order.status === 'pendiente') {
+              actions.push(
+                `<button type="button" class="secondary-btn" data-admin-order="${safe(order.id)}" data-status="pago_verificado">Aprobar pago</button>`
+              );
+              actions.push(
+                `<button type="button" class="secondary-btn btn-danger" data-admin-order="${safe(order.id)}" data-status="cancelado">Cancelar</button>`
+              );
+            } else if (order.status === 'pago_verificado') {
               actions.push(
                 `<button type="button" class="secondary-btn" data-admin-order="${safe(order.id)}" data-status="en_proceso">En proceso</button>`
               );
@@ -158,11 +204,16 @@ export function createAccountAdminController(deps: {
               actions.push(
                 `<button type="button" class="secondary-btn btn-danger" data-admin-order="${safe(order.id)}" data-status="reembolsado">Reembolsar</button>`
               );
+            } else if (order.status === 'completado') {
+              actions.push(
+                `<button type="button" class="secondary-btn btn-danger" data-admin-order="${safe(order.id)}" data-status="reembolsado">Reembolsar</button>`
+              );
             }
 
             return (
               `<div class="account-row"><b>${safe(order.game_name)} · ${safe(order.product_name)} (${safe(order.status)})</b>` +
               `<small>${Number(order.total_usdt).toFixed(2)} USDT` +
+              `${order.payment_method ? ` · ${safe(order.payment_method)}` : ''}` +
               `${order.sku ? ` · ${safe(order.sku)}` : ''}` +
               `${formatPlayerData(order.player_data)}` +
               ` · ${new Date(order.created_at).toLocaleString('es-AR')}</small>` +
@@ -209,6 +260,14 @@ export function createAccountAdminController(deps: {
   document.getElementById('adminDepositsList')?.addEventListener('click', (event) => {
     const target = event.target;
     if (!(target instanceof HTMLButtonElement)) return;
+    const receiptPath = target.dataset.viewReceipt;
+    if (receiptPath) {
+      void (async () => {
+        const token = await getAccessToken();
+        await openSignedReceipt(token, receiptPath, (msg) => deps.setMessage('adminStatus', msg));
+      })();
+      return;
+    }
     const depositId = target.dataset.adminDeposit;
     const decision = target.dataset.decision as 'aprobado' | 'rechazado' | undefined;
     if (!depositId || !decision) return;
@@ -223,13 +282,30 @@ export function createAccountAdminController(deps: {
   document.getElementById('adminOrdersList')?.addEventListener('click', (event) => {
     const target = event.target;
     if (!(target instanceof HTMLButtonElement)) return;
+    const receiptPath = target.dataset.viewReceipt;
+    if (receiptPath) {
+      void (async () => {
+        const token = await getAccessToken();
+        await openSignedReceipt(token, receiptPath, (msg) => deps.setMessage('adminStatus', msg));
+      })();
+      return;
+    }
     const orderId = target.dataset.adminOrder;
-    const status = target.dataset.status as 'en_proceso' | 'completado' | 'reembolsado' | undefined;
+    const status = target.dataset.status as
+      | 'pago_verificado'
+      | 'cancelado'
+      | 'en_proceso'
+      | 'completado'
+      | 'reembolsado'
+      | undefined;
     if (!orderId || !status) return;
     if (
       status === 'reembolsado' &&
       !confirm('¿Confirmas reembolsar este pedido al saldo del usuario?')
     ) {
+      return;
+    }
+    if (status === 'cancelado' && !confirm('¿Confirmas cancelar este pedido?')) {
       return;
     }
     void runAction({ action: 'update_order', orderId, status }, target);

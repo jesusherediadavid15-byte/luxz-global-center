@@ -1,4 +1,5 @@
 import { CENTRALONE_STORE_MAP, type StoreGameId, type StoreSkuMapping } from './centralone-store-map.ts';
+import { calculateRedeemGemsCost, type GemsSnapshot } from './gems-types.ts';
 import { createRedisClientFromEnv, type RedisClient } from './redis-client.ts';
 import { createSharedTtlCache } from './shared-cache.ts';
 
@@ -52,6 +53,8 @@ export type PublicCatalogItem = {
   requiresTarget: boolean;
   targetFields: string[];
   priceUpdatedAt: string | null;
+  bonusGems?: number;
+  redeemGemsCost?: number | null;
 };
 
 export type PublicCatalogResponse = {
@@ -104,6 +107,7 @@ export function transformCentralOneCatalog(
     marginPercent?: number;
     storeMap?: readonly StoreSkuMapping[];
     dynamicGames?: readonly PublicDynamicGame[];
+    gemsSnapshot?: GemsSnapshot;
     now?: Date;
   }
 ): PublicCatalogResponse {
@@ -116,6 +120,8 @@ export function transformCentralOneCatalog(
 
   const marginPercent = resolveMarginPercent(options?.marginPercent ?? DEFAULT_MARGIN_PERCENT);
   const storeMap = options?.storeMap ?? CENTRALONE_STORE_MAP;
+  const gemsSnapshot = options?.gemsSnapshot;
+  const ruleBySku = gemsSnapshot ? new Map(gemsSnapshot.rules.map((r) => [r.sku, r])) : null;
   const bySku = new Map<string, RawCentralOneItem>();
 
   for (const entry of rawItems) {
@@ -132,7 +138,7 @@ export function transformCentralOneCatalog(
     const isActive = raw?.status === 'active';
     const hasStock = Boolean(raw?.in_stock);
 
-    return {
+    const item: PublicCatalogItem = {
       sku: mapping.sku,
       gameId: mapping.gameId,
       gameName: mapping.gameName,
@@ -146,6 +152,18 @@ export function transformCentralOneCatalog(
       targetFields: toStringArray(raw?.target_fields),
       priceUpdatedAt: typeof raw?.price_updated_at === 'string' ? raw.price_updated_at : null
     };
+
+    if (gemsSnapshot && ruleBySku) {
+      const rule = ruleBySku.get(mapping.sku) ?? null;
+      item.bonusGems = rule?.bonusGems ?? 0;
+      item.redeemGemsCost = calculateRedeemGemsCost({
+        priceUsdt,
+        gemsPerUsdt: gemsSnapshot.settings.gemsPerUsdt,
+        rule
+      });
+    }
+
+    return item;
   });
 
   const response: PublicCatalogResponse = {

@@ -65,12 +65,12 @@ export function mergeStoreMappings(
 
 export const CENTRALONE_STORE_MAP: readonly StoreSkuMapping[] = [
   // Free Fire (LATAM, recarga directa sin PIN)
-  { sku: 'C1-1VV8KDEM', gameId: 'ff', gameName: 'Free Fire', name: '110 + bono', group: 'Diamantes' },
-  { sku: 'C1-XRYZEHKP', gameId: 'ff', gameName: 'Free Fire', name: '341 + bono', group: 'Diamantes' },
-  { sku: 'C1-VV2BJ3S8', gameId: 'ff', gameName: 'Free Fire', name: '572 + bono', group: 'Diamantes' },
-  { sku: 'C1-6K7C1XZG', gameId: 'ff', gameName: 'Free Fire', name: '1.166 + bono', group: 'Diamantes' },
-  { sku: 'C1-1Y48D5A7', gameId: 'ff', gameName: 'Free Fire', name: '2.398 + bono', group: 'Diamantes' },
-  { sku: 'C1-NRND5B5N', gameId: 'ff', gameName: 'Free Fire', name: '6.160 + bono', group: 'Diamantes' },
+  { sku: 'C1-1VV8KDEM', gameId: 'ff', gameName: 'Free Fire', name: '110', group: 'Diamantes' },
+  { sku: 'C1-XRYZEHKP', gameId: 'ff', gameName: 'Free Fire', name: '341', group: 'Diamantes' },
+  { sku: 'C1-VV2BJ3S8', gameId: 'ff', gameName: 'Free Fire', name: '572', group: 'Diamantes' },
+  { sku: 'C1-6K7C1XZG', gameId: 'ff', gameName: 'Free Fire', name: '1.166', group: 'Diamantes' },
+  { sku: 'C1-1Y48D5A7', gameId: 'ff', gameName: 'Free Fire', name: '2.398', group: 'Diamantes' },
+  { sku: 'C1-NRND5B5N', gameId: 'ff', gameName: 'Free Fire', name: '6.160', group: 'Diamantes' },
   { sku: 'C1-7ZDQKS93', gameId: 'ff', gameName: 'Free Fire', name: 'Tarjeta básica', group: 'Tarjetas' },
   { sku: 'C1-P0EEEKPC', gameId: 'ff', gameName: 'Free Fire', name: 'Tarjeta semanal', group: 'Tarjetas' },
   { sku: 'C1-8W9JVE0Z', gameId: 'ff', gameName: 'Free Fire', name: 'Tarjeta mensual', group: 'Tarjetas' },
