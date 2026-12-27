@@ -216,20 +216,57 @@ async function refreshCatalog(): Promise<void> {
 
 function renderGames(filter = ''): void {
   const query = filter.trim().toLocaleLowerCase('es');
-  const matches = catalogGames.filter((game) => game.name.toLocaleLowerCase('es').includes(query));
-  gallery.innerHTML = matches.length
-    ? matches
-        .map(
-          (game) =>
-            `<button class="game-card" data-id="${escapeHtml(game.id)}" aria-label="Abrir catálogo de ${escapeHtml(game.name)}" type="button">` +
-            `<span class="game-image"><img src="${escapeHtml(game.logo)}" alt="" width="160" height="160" loading="lazy"></span>` +
-            `<span class="game-card-name">${escapeHtml(game.name)}</span>` +
-            `</button>`
-        )
-        .join('')
-    : '<p class="no-games">No encontramos ese juego.</p>';
 
-  gallery.querySelectorAll<HTMLButtonElement>('.game-card').forEach((button) => {
+  const directGames = catalogGames.filter((game) =>
+    game.name.toLocaleLowerCase('es').includes(query)
+  );
+
+  const sections = [
+    {
+      title: 'Recargas directas',
+      description: 'Recarga tus juegos favoritos al instante.',
+      games: directGames
+    },
+    {
+      title: 'Gift Cards',
+      description: 'Tarjetas digitales para tus plataformas favoritas.',
+      games: []
+    },
+    {
+      title: 'Juegos',
+      description: 'Descubre juegos digitales para PlayStation y Xbox.',
+      games: []
+    }
+  ];
+
+  gallery.innerHTML = sections.map((section, index) => {
+    const cards = section.games.map((game) =>
+      `<button class="game-card" data-id="${escapeHtml(game.id)}" aria-label="Abrir catálogo de ${escapeHtml(game.name)}" type="button">` +
+      `<span class="game-image"><img src="${escapeHtml(game.logo)}" alt="" width="160" height="160" loading="lazy"></span>` +
+      `<span class="game-card-name">${escapeHtml(game.name)}</span>` +
+      `</button>`
+    ).join('');
+
+    const extraCards = index === 1
+      ? ['PlayStation', 'Xbox'].map((name) =>
+          `<button class="game-card" type="button" data-store-category="${name}">` +
+          `<span class="game-card-name">${name}</span></button>`
+        ).join('')
+      : index === 2
+        ? ['Juegos PlayStation', 'Juegos Xbox'].map((name) =>
+            `<button class="game-card" type="button" data-store-category="${name}">` +
+            `<span class="game-card-name">${name}</span></button>`
+          ).join('')
+        : '';
+
+    return `<section class="catalog-group">` +
+      `<h2>${section.title}</h2>` +
+      `<p>${section.description}</p>` +
+      `<div class="game-gallery-section">${cards}${extraCards}</div>` +
+      `</section>`;
+  }).join('');
+
+  gallery.querySelectorAll<HTMLButtonElement>('.game-card[data-id]').forEach((button) => {
     button.onclick = () => openGame(button.dataset.id ?? '');
   });
 }
