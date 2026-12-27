@@ -11,7 +11,48 @@
 <div class="snow" aria-hidden="true"></div>
 <header class="topbar"><a class="brand" href="#inicio"><span class="brand-mark" aria-hidden="true">LGC</span><span class="brand-text"><b>LUXZ GLOBAL</b><small>CENTER</small></span></a><nav class="topbar-nav" aria-label="Navegación principal"><a href="#juegos">Juegos</a><a href="#como-comprar">Cómo comprar</a></nav><div class="topbar-actions"><button class="account-btn" id="accountOpen" type="button">Mi cuenta</button><button class="cart-btn" id="cartOpen" type="button" hidden>Carrito <span id="cartCount" aria-live="polite" aria-atomic="true">0</span></button><span class="topbar-divider" aria-hidden="true"></span><button class="theme-btn" id="themeToggle" type="button" aria-label="Cambiar a modo claro" aria-pressed="true" title="Cambiar a modo claro">☀️</button></div></header>
 <main id="inicio" tabindex="-1">
-<section class="hero"><div class="hero-copy"><div class="eyebrow" aria-hidden="true">✦ TU CENTRO DE RECARGAS ✦</div><h1>RECARGA TU JUEGO FAVORITO</h1><p>Elige tu país y tu juego favorito, y selecciona el paquete que quieras. Tenemos precios en USDT y al cambio en tu moneda.</p><a class="primary-btn" href="#juegos">Explorar catálogo <span aria-hidden="true">→</span></a><div class="hero-note">❄ Edición especial · Temporada festiva ❄</div></div><div class="hero-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="hero-symbol">✦</div><div class="hero-card"><span>LUXZ</span><b>GLOBAL</b><strong>CENTER</strong><small>GAME TOP UPS</small></div><span class="spark s1">✧</span><span class="spark s2">✦</span><span class="spark s3">❄</span></div></section>
+<section class="hero"><div class="hero-copy"><div class="eyebrow" aria-hidden="true">✦ TU CENTRO DE RECARGAS ✦</div><h1>RECARGA TU JUEGO FAVORITO</h1><p>Elige tu país y tu juego favorito, y selecciona el paquete que quieras. Tenemos precios en USDT y al cambio en tu moneda.</p><a class="primary-btn" href="#juegos">Explorar catálogo <span aria-hidden="true">→</span></a><div class="hero-note">❄ Edición especial · Temporada festiva ❄</div></div><div class="hero-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="hero-symbol">✦</div><div class="hero-card collab-hero" aria-label="Colaboraciones de videojuegos">
+  <style>
+    .collab-hero {
+      position: relative;
+      width: min(100%, 520px);
+      height: 230px;
+      padding: 0 !important;
+      overflow: hidden;
+      border-radius: 22px;
+      background: #080812;
+      box-shadow: 0 12px 35px rgba(0,0,0,.3);
+    }
+    .collab-hero img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      animation: collabFade 20s infinite;
+    }
+    .collab-hero img:nth-of-type(1) { animation-delay: 0s; }
+    .collab-hero img:nth-of-type(2) { animation-delay: 4s; }
+    .collab-hero img:nth-of-type(3) { animation-delay: 8s; }
+    .collab-hero img:nth-of-type(4) { animation-delay: 12s; }
+    .collab-hero img:nth-of-type(5) { animation-delay: 16s; }
+
+    @keyframes collabFade {
+      0% { opacity: 0; }
+      3% { opacity: 1; }
+      18% { opacity: 1; }
+      23% { opacity: 0; }
+      100% { opacity: 0; }
+    }
+  </style>
+
+  <img src="/banners/free-fire.jpg.jpeg" alt="Colaboraciones de Free Fire">
+  <img src="/banners/pubg-mobile.jpg.jpeg" alt="Colaboraciones de PUBG Mobile">
+  <img src="/banners/roblox.jpg.jpeg" alt="Colaboraciones de Roblox">
+  <img src="/banners/blood-strike.jpg.jpeg" alt="Colaboraciones de Blood Strike">
+  <img src="/banners/mobile.jpg.jpeg" alt="Colaboraciones de Mobile Legends">
+</div><span class="spark s1">✧</span><span class="spark s2">✦</span><span class="spark s3">❄</span></div></section>
 <section class="trust-strip"><div>⚡ Entrega según disponibilidad</div><div>🔒 Compra guiada</div><div>💎 Programa de Luxz Gemas</div></section>
 <section class="catalog" id="juegos"><div class="section-head"><div><div class="eyebrow">CATÁLOGO LGC</div><h2>Elige tu juego</h2><p>Busca tu juego y toca su imagen para ver las recargas.</p></div><label class="country-label">Tu país<select id="country" name="country"><option value="AR">🇦🇷 Argentina</option><option value="VE">🇻🇪 Venezuela</option><option value="CO">🇨🇴 Colombia</option></select></label></div><div class="game-search"><input id="gameSearch" name="game-search" type="search" placeholder="Buscar un juego…" aria-label="Buscar un juego" autocomplete="off"><button id="gameSearchButton" type="button">Buscar</button></div><div class="game-gallery" id="gameGallery" aria-live="polite"></div><div class="game-catalog-view" id="gameCatalogView" hidden><button class="back-games" id="backGames" type="button">← Todos los juegos</button><div class="products-head"><div class="selected-game-title"><img id="selectedGameLogo" alt="" width="58" height="58"><div><h3 id="gameTitle" tabindex="-1">Free Fire</h3><p id="gameSubtitle">Paquetes disponibles</p></div></div><div class="currency-info"><span class="currency-note" id="currencyNote">Precios en USDT y ARS</span><small id="rateStatus" class="rate-status" aria-live="polite">Consultando tasa…</small></div></div><div class="product-grid" id="productGrid"></div></div></section>
 <section class="how" id="como-comprar"><div class="eyebrow">COMPRA FÁCIL</div><h2>¿Cómo comprar?</h2><div class="steps"><article><span aria-hidden="true" class="step-number">01</span><h3>Elige tu juego</h3><p>Selecciona el paquete que quieres recargar.</p></article><article><span aria-hidden="true" class="step-number">02</span><h3>Completa tus datos</h3><p>Indica tu ID de jugador cuando corresponda.</p></article><article><span aria-hidden="true" class="step-number">03</span><h3>Confirma tu pedido</h3><p>Revisa el resumen y sigue las instrucciones de pago.</p></article></div><p class="notice">Recarga tu monedero con Binance Pay (verificación automática) y paga tus pedidos con Saldo LGC. La entrega de recargas y Mercado Pago se confirman manualmente.</p></section>
