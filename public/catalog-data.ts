@@ -28,7 +28,7 @@ export const INITIAL_GAMES: StoreGame[] = [
   {
     id: 'roblox',
     name: 'Roblox',
-    logo: '/images/logos/roblox.png',
+    logo: '/images/logos/roblo.png.jpeg',
     subtitle: 'Robux · categorías +18 y U18 según disponibilidad',
     items: [
       ['100 Robux +18', '0.89', '1.550', '+18'],
@@ -77,7 +77,7 @@ export const INITIAL_GAMES: StoreGame[] = [
   {
     id: 'blood',
     name: 'Blood Strike',
-    logo: '/images/logos/blood-strike.svg',
+    logo: '/images/logos/blood-strike.png.jpeg',
     subtitle: 'Paquetes de Golds',
     items: [
       ['51 Golds', '0.41', '710'],
@@ -99,7 +99,7 @@ export const INITIAL_GAMES: StoreGame[] = [
   {
     id: 'pubg',
     name: 'PUBG Mobile',
-    logo: '/images/logos/pubg-mobile.svg',
+    logo: '/images/logos/pubg-mobile.png.jpeg',
     subtitle: 'UC y membresías Prime, en secciones separadas',
     items: [
       ['60 UC', '0.93', '1.620'],
@@ -117,7 +117,7 @@ export const INITIAL_GAMES: StoreGame[] = [
   {
     id: 'ml',
     name: 'Mobile Legends',
-    logo: '/images/logos/mobile-legends.svg',
+    logo: '/images/logos/mobile-legends.png.jpeg',
     subtitle: 'Paquetes de diamantes Global · requiere Player ID y Zone ID',
     items: [
       ['112 diamantes', '1.56', '2.710'],
@@ -140,7 +140,7 @@ export const INITIAL_GAMES: StoreGame[] = [
   {
     id: 'delta',
     name: 'Delta Force',
-    logo: '/images/logos/delta-force.svg',
+    logo: '/images/logos/delta-force.png.jpeg',
     subtitle: 'Paquetes de Coins Global · entrega mediante PIN',
     items: [
       ['300 Coins', '4.47', '7.780'],
