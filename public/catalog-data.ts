@@ -28,7 +28,7 @@ export const INITIAL_GAMES: StoreGame[] = [
   {
     id: 'roblox',
     name: 'Roblox',
-    logo: '/images/logos/roblo.png.jpeg',
+    logo: '/images/logos/rblx.png.jpeg',
     subtitle: 'Robux · categorías +18 y U18 según disponibilidad',
     items: [
       ['100 Robux +18', '0.89', '1.550', '+18'],
@@ -99,7 +99,7 @@ export const INITIAL_GAMES: StoreGame[] = [
   {
     id: 'pubg',
     name: 'PUBG Mobile',
-    logo: '/images/logos/pubg-mobile.png.jpeg',
+    logo: '/images/logos/pubg-mble.png.jpeg',
     subtitle: 'UC y membresías Prime, en secciones separadas',
     items: [
       ['60 UC', '0.93', '1.620'],
@@ -140,7 +140,7 @@ export const INITIAL_GAMES: StoreGame[] = [
   {
     id: 'delta',
     name: 'Delta Force',
-    logo: '/images/logos/delta-force.png.jpeg',
+    logo: '/images/logos/delta-frc.png.jpeg',
     subtitle: 'Paquetes de Coins Global · entrega mediante PIN',
     items: [
       ['300 Coins', '4.47', '7.780'],
