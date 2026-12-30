@@ -95,6 +95,63 @@ html[data-theme="light"] .admin-user-balance{color:#0b6ea3}
  .add{font-size:13px;padding:11px 16px;}
 }
 
+/* Cantidad y acciones de compra */
+.product-quantity{
+  width:max-content;
+  min-width:112px;
+  display:grid;
+  grid-template-columns:36px 40px 36px;
+  align-items:center;
+  justify-items:center;
+  border:1px solid #3d5173;
+  border-radius:10px;
+  background:#0d1728;
+  overflow:hidden;
+  margin-bottom:2px;
+}
+.product-quantity button{
+  width:36px;
+  height:34px;
+  border:0;
+  background:linear-gradient(135deg,#287fc8,#7650c9);
+  color:#fff;
+  font-size:19px;
+  font-weight:800;
+  cursor:pointer;
+}
+.product-quantity button:disabled{opacity:.35;cursor:not-allowed}
+.product-quantity span{
+  min-width:40px;
+  text-align:center;
+  font:700 14px Orbitron,monospace;
+  color:#f5fbff;
+}
+.product-subtotal{
+  display:block;
+  margin-top:5px;
+  color:#8bd7ff;
+  font:700 12px 'DM Sans',sans-serif;
+}
+.product-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap}
+.buy{
+  border:1px solid #8bd7ff;
+  background:linear-gradient(135deg,#183a62,#3b286d);
+  color:#f5fbff;
+  border-radius:10px;
+  padding:11px 14px;
+  font-weight:800;
+  cursor:pointer;
+  white-space:nowrap;
+}
+.buy:hover{background:linear-gradient(135deg,#287fc8,#7650c9)}
+.buy:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:700px){
+  .product-quantity{min-width:108px;grid-template-columns:34px 40px 34px}
+  .product-quantity button{width:34px;height:32px}
+  .product-actions{width:100%;justify-content:stretch}
+  .product-actions .add,.product-actions .buy{flex:1;min-width:0;padding:10px 8px;font-size:12px}
+}
+
 /* LGC · NAVIDAD NEVADA — tema visual reforzado */
 :root{--bg:#071522;--panel:#10283b;--panel2:#16364d;--line:#47718a;--blue:#bcecff;--purple:#d7eaff;--cyan:#e6f8ff}
 body{background:radial-gradient(ellipse at 8% 8%,#16445b88 0,transparent 34%),radial-gradient(ellipse at 92% 18%,#174b3a66 0,transparent 30%),linear-gradient(180deg,#071522 0%,#0b2030 52%,#071522 100%)}

@@ -46,6 +46,7 @@ import {
 import {
   arsValue,
   localEquivalent,
+  normalizeCartQuantity,
   renderCartView,
   updateCheckoutBinanceBox,
   type CartEntry,
@@ -75,6 +76,8 @@ let skuByKey = new Map<string, string>();
 let bonusGemsByKey = new Map<string, number>();
 let redeemGemsByKey = new Map<string, number>();
 let pendingIdempotencyKey: string | null = null;
+const productQuantities = new Map<string, number>();
+let pendingBuyItem: SavedCartItemRef | null = null;
 
 function persistCurrentCart(): void {
   if (!currentUserId) return;
@@ -105,16 +108,73 @@ function handleAddProductClick(
   if (!item || !item[1] || !item[2] || outOfStockKeys.has(makeItemKey(game.id, item[0]))) return;
 
   if (!currentUserId) {
-    pendingCartItem = { gameId: game.id, name: item[0] };
+    pendingCartItem = {
+      gameId: game.id,
+      name: item[0],
+      quantity: getProductQuantity(game.id, item[0])
+    };
     requestAccountLogin('Inicia sesión para agregar productos al carrito.');
     return;
   }
 
-  cart.push({ gameId: game.id, game: game.name, item, usd: item[1], ars: item[2] });
+  addCartEntry(game, item, getProductQuantity(game.id, item[0]));
   persistCurrentCart();
   resetPurchaseAttempt();
   renderCart();
   flashAddedFeedback(button);
+}
+
+function getProductQuantity(gameId: string, itemName: string): number {
+  return normalizeCartQuantity(productQuantities.get(makeItemKey(gameId, itemName)) ?? 1);
+}
+
+function addCartEntry(game: StoreGame, item: StoreGame['items'][number], quantity: number): boolean {
+  if (!item[1] || !item[2]) return false;
+  const normalizedQuantity = normalizeCartQuantity(quantity);
+  const existing = cart.find(
+    (entry) => entry.gameId === game.id && entry.item[0] === item[0]
+  );
+  const currentCount = cart.reduce((sum, entry) => sum + entry.quantity, 0);
+  const addedCount = existing
+    ? normalizedQuantity
+    : normalizedQuantity;
+  if (currentCount + addedCount > 20) {
+    $<HTMLElement>('#checkoutStatus').textContent =
+      'El checkout admite hasta 20 unidades por pedido. Reduce la cantidad antes de continuar.';
+    return false;
+  }
+  if (existing) {
+    existing.quantity = normalizeCartQuantity(existing.quantity + normalizedQuantity);
+  } else {
+    cart.push({
+      gameId: game.id,
+      game: game.name,
+      item,
+      usd: item[1],
+      ars: item[2],
+      quantity: normalizedQuantity
+    });
+  }
+  return true;
+}
+
+function handleBuyProductClick(game: StoreGame, index: number): void {
+  const item = game.items[index];
+  if (!item || !item[1] || !item[2] || outOfStockKeys.has(makeItemKey(game.id, item[0]))) return;
+  const quantity = getProductQuantity(game.id, item[0]);
+
+  if (!currentUserId) {
+    pendingBuyItem = { gameId: game.id, name: item[0], quantity };
+    requestAccountLogin('Inicia sesión para comprar este producto.');
+    return;
+  }
+
+  if (!addCartEntry(game, item, quantity)) return;
+  persistCurrentCart();
+  resetPurchaseAttempt();
+  renderCart();
+  closePanel();
+  openCart($('#cartOpen'));
 }
 
 function handleAccountSessionChange(userId: string | null): void {
@@ -137,6 +197,30 @@ function handleAccountSessionChange(userId: string | null): void {
     pendingCartItem = null;
     if (entry) {
       cart.push(entry);
+      persistCurrentCart();
+      renderCart();
+      closePanel();
+      openCart($('#cartOpen'));
+      return;
+    }
+  }
+
+  if (pendingBuyItem) {
+    const entry = resolveCartEntry(pendingBuyItem, catalogGames, outOfStockKeys);
+    pendingBuyItem = null;
+    if (entry) {
+      const currentCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+      if (currentCount + entry.quantity > 20) {
+        renderCart();
+        $<HTMLElement>('#checkoutStatus').textContent =
+          'El checkout admite hasta 20 unidades por pedido. Reduce la cantidad antes de continuar.';
+        return;
+      }
+      const existing = cart.find(
+        (item) => item.gameId === entry.gameId && item.item[0] === entry.item[0]
+      );
+      if (existing) existing.quantity = normalizeCartQuantity(existing.quantity + entry.quantity);
+      else cart.push(entry);
       persistCurrentCart();
       renderCart();
       closePanel();
@@ -374,14 +458,31 @@ function renderProducts(): void {
               ? `<div class="gem-redeem-tag">💎 ${redeemCost.toLocaleString('es-AR')} Luxz Gemas</div>`
               : '';
           const priceLabel = unavailable ? 'Precio por configurar' : `${escapeHtml(p[1])} USDT`;
+          const quantity = getProductQuantity(game.id, p[0]);
+          const subtotalUsdt = unavailable ? 0 : Number(p[1]) * quantity;
+          const subtotalLabel = unavailable
+            ? ''
+            : country.value === 'AR'
+              ? `$${(arsValue(p[2]) * quantity).toLocaleString('es-AR')} ARS`
+              : rateCode
+                ? localEquivalent(subtotalUsdt, rateCode, liveRates)
+                : `${subtotalUsdt.toFixed(2)} USDT`;
 
           return (
             `<article class="product">` +
+            `<div class="product-quantity" aria-label="Cantidad de ${escapeHtml(cleanName)}">` +
+            `<button type="button" data-quantity-action="decrease" data-i="${i}" ${unavailable || outOfStock || quantity <= 1 ? 'disabled' : ''} aria-label="Disminuir cantidad de ${escapeHtml(cleanName)}">−</button>` +
+            `<span aria-live="polite">${quantity}</span>` +
+            `<button type="button" data-quantity-action="increase" data-i="${i}" ${unavailable || outOfStock || quantity >= 5 ? 'disabled' : ''} aria-label="Aumentar cantidad de ${escapeHtml(cleanName)}">+</button>` +
+            `</div>` +
             `<div><div class="product-name">${nameHtml}</div>` +
             `<div class="product-type">${escapeHtml(p[3] ?? game.name)}</div>${redeemHtml}</div>` +
             `<div class="product-bottom">` +
-            `<div class="price">${priceLabel}<small>${escapeHtml(sublabel)}</small></div>` +
+            `<div class="price">${priceLabel}<small>${escapeHtml(sublabel)}</small><strong class="product-subtotal">Subtotal: ${escapeHtml(subtotalLabel)}</strong></div>` +
+            `<div class="product-actions">` +
             `<button class="add" data-i="${i}" ${unavailable || outOfStock ? 'disabled' : ''}>${buttonLabel}</button>` +
+            `<button class="buy" data-buy-i="${i}" ${unavailable || outOfStock ? 'disabled' : ''}>Comprar</button>` +
+            `</div>` +
             `</div></article>`
           );
         })
@@ -391,8 +492,28 @@ function renderProducts(): void {
     })
     .join('');
 
+  grid.querySelectorAll<HTMLButtonElement>('[data-quantity-action]').forEach((button) => {
+    button.onclick = () => {
+      const itemIndex = Number(button.dataset.i ?? 0);
+      const item = game.items[itemIndex];
+      if (!item) return;
+      const key = makeItemKey(game.id, item[0]);
+      const current = getProductQuantity(game.id, item[0]);
+      const next =
+        button.dataset.quantityAction === 'increase'
+          ? normalizeCartQuantity(current + 1)
+          : normalizeCartQuantity(current - 1);
+      productQuantities.set(key, next);
+      renderProducts();
+    };
+  });
+
   grid.querySelectorAll<HTMLButtonElement>('.add:not(:disabled)').forEach((button) => {
     button.onclick = () => handleAddProductClick(game, Number(button.dataset.i ?? 0), button);
+  });
+
+  grid.querySelectorAll<HTMLButtonElement>('.buy:not(:disabled)').forEach((button) => {
+    button.onclick = () => handleBuyProductClick(game, Number(button.dataset.buyI ?? 0));
   });
 }
 
@@ -452,7 +573,7 @@ function renderCheckoutGemsSummary(): void {
     const gameId = entry.gameId || catalogGames.find((g) => g.name === entry.game)?.id || '';
     const cost = redeemGemsByKey.get(makeItemKey(gameId, entry.item[0])) ?? 0;
     if (cost <= 0) unavailableNames.push(`${entry.game} · ${stripLegacyBonoSuffix(entry.item[0])}`);
-    else totalGems += cost;
+    else totalGems += cost * entry.quantity;
   }
   if (unavailableNames.length > 0) {
     summaryEl.textContent = `No canjeable con gemas: ${unavailableNames.join(', ')}.`;
@@ -516,7 +637,14 @@ document.getElementById('payWithGems')?.addEventListener('click', async () => {
     for (const field of getRequiredCheckoutFields([entry.game])) {
       playerData[field.id] = values.get(field.id) ?? '';
     }
-    items.push({ sku, playerData });
+    for (let unit = 0; unit < entry.quantity; unit += 1) {
+      items.push({ sku, playerData });
+    }
+  }
+
+  if (items.length > 20) {
+    status.textContent = 'El checkout admite hasta 20 unidades por pedido. Reduce la cantidad antes de continuar.';
+    return;
   }
 
   if (!pendingIdempotencyKey) pendingIdempotencyKey = createPurchaseIdempotencyKey();
@@ -581,7 +709,14 @@ document.getElementById('payWithWallet')?.addEventListener('click', async () => 
     for (const field of getRequiredCheckoutFields([entry.game])) {
       playerData[field.id] = values.get(field.id) ?? '';
     }
-    items.push({ sku, playerData });
+    for (let unit = 0; unit < entry.quantity; unit += 1) {
+      items.push({ sku, playerData });
+    }
+  }
+
+  if (items.length > 20) {
+    status.textContent = 'El checkout admite hasta 20 unidades por pedido. Reduce la cantidad antes de continuar.';
+    return;
   }
 
   if (!pendingIdempotencyKey) pendingIdempotencyKey = createPurchaseIdempotencyKey();
@@ -726,7 +861,14 @@ document.getElementById('payWithMercadoPago')?.addEventListener('click', async (
     for (const field of getRequiredCheckoutFields([entry.game])) {
       playerData[field.id] = values.get(field.id) ?? '';
     }
-    items.push({ sku, playerData });
+    for (let unit = 0; unit < entry.quantity; unit += 1) {
+      items.push({ sku, playerData });
+    }
+  }
+
+  if (items.length > 20) {
+    status.textContent = 'El checkout admite hasta 20 unidades por pedido. Reduce la cantidad antes de continuar.';
+    return;
   }
 
   if (!pendingIdempotencyKey) pendingIdempotencyKey = createPurchaseIdempotencyKey();

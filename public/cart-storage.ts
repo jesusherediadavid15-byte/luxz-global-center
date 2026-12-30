@@ -1,9 +1,10 @@
-import type { CartEntry } from './cart-view';
+import { normalizeCartQuantity, type CartEntry } from './cart-view';
 import { makeItemKey, type StoreGame } from './catalog-sync';
 
 export type SavedCartItemRef = {
   gameId: string;
   name: string;
+  quantity?: number;
 };
 
 export type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
@@ -38,7 +39,8 @@ export function resolveCartEntry(
     game: game.name,
     item,
     usd: item[1],
-    ars: item[2]
+    ars: item[2],
+    quantity: normalizeCartQuantity(ref.quantity ?? 1)
   };
 }
 
@@ -69,7 +71,11 @@ export function saveUserCart(
     }
     const payload: SavedCartItemRef[] = cart
       .slice(0, MAX_SAVED_CART_ITEMS)
-      .map((entry) => ({ gameId: entry.gameId, name: entry.item[0] }));
+      .map((entry) => ({
+        gameId: entry.gameId,
+        name: entry.item[0],
+        quantity: normalizeCartQuantity(entry.quantity)
+      }));
     storage.setItem(key, JSON.stringify(payload));
   } catch {
     // Ignore storage quota or private mode failures.
@@ -98,7 +104,11 @@ export function loadUserCart(
       ) {
         refs.push({
           gameId: (item as SavedCartItemRef).gameId,
-          name: (item as SavedCartItemRef).name
+          name: (item as SavedCartItemRef).name,
+          quantity:
+            typeof (item as SavedCartItemRef).quantity === 'number'
+              ? normalizeCartQuantity((item as SavedCartItemRef).quantity as number)
+              : 1
         });
       }
     }

@@ -73,6 +73,23 @@ describe('cart-storage', () => {
     expect(loadUserCart('user-b', SAMPLE_GAMES, new Set(), storage)[0]?.item[0]).toBe('400 Robux');
   });
 
+  it('saves and restores quantities without changing existing cart entries', () => {
+    const storage = createMemoryStorage();
+    const cart = hydrateSavedCart(
+      [
+        { gameId: 'ff', name: '100 Diamantes', quantity: 3 },
+        { gameId: 'roblox', name: '400 Robux' }
+      ],
+      SAMPLE_GAMES,
+      new Set()
+    );
+
+    saveUserCart('user-a', cart, storage);
+    const restored = loadUserCart('user-a', SAMPLE_GAMES, new Set(), storage);
+
+    expect(restored.map((entry) => entry.quantity)).toEqual([3, 1]);
+  });
+
   it('removes storage entry when saving an empty cart', () => {
     const storage = createMemoryStorage();
     const cart = hydrateSavedCart(

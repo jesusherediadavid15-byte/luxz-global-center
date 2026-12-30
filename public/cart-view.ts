@@ -7,6 +7,7 @@ export type CartEntry = {
   item: StoreItemTuple;
   usd: string;
   ars: string;
+  quantity: number;
 };
 
 export type LiveRates = {
@@ -17,6 +18,14 @@ export type LiveRates = {
 };
 
 export type LocalRateCode = 'VES' | 'COP';
+
+export const MIN_CART_QUANTITY = 1;
+export const MAX_CART_QUANTITY = 5;
+
+export function normalizeCartQuantity(value: number): number {
+  if (!Number.isFinite(value)) return MIN_CART_QUANTITY;
+  return Math.min(MAX_CART_QUANTITY, Math.max(MIN_CART_QUANTITY, Math.trunc(value)));
+}
 
 export function arsValue(value: string | null): number {
   return Number(String(value ?? '').replace(/\./g, ''));
@@ -90,7 +99,7 @@ export function renderCartView(options: {
     options;
 
   const countEl = document.getElementById('cartCount');
-  if (countEl) countEl.textContent = String(cart.length);
+  if (countEl) countEl.textContent = String(cart.reduce((sum, entry) => sum + entry.quantity, 0));
 
   if (resetFeedback || !cart.length) {
     const status = document.getElementById('checkoutStatus');
@@ -107,7 +116,7 @@ export function renderCartView(options: {
     const clearBar =
       cart.length && onClearCart
         ? `<div class="cart-actions-bar">` +
-          `<span>${cart.length} ${cart.length === 1 ? 'producto' : 'productos'}</span>` +
+          `<span>${cart.reduce((sum, entry) => sum + entry.quantity, 0)} ${cart.reduce((sum, entry) => sum + entry.quantity, 0) === 1 ? 'producto' : 'productos'}</span>` +
           `<button type="button" class="text-btn clear-cart-btn" id="clearCartButton">Vaciar carrito</button>` +
           `</div>`
         : '';
@@ -116,20 +125,25 @@ export function renderCartView(options: {
       ? clearBar +
         cart
           .map((entry, index) => {
+            const quantity = normalizeCartQuantity(entry.quantity);
+            const unitArs = arsValue(entry.ars);
+            const unitUsd = Number(entry.usd);
+            const lineArs = unitArs * quantity;
+            const lineUsd = unitUsd * quantity;
             const local =
               countryCode === 'AR'
-                ? `$${arsValue(entry.ars).toLocaleString('es-AR')} ARS`
+                ? `$${lineArs.toLocaleString('es-AR')} ARS`
                 : countryCode === 'VE'
-                  ? localEquivalent(entry.usd, 'VES', rates)
-                  : localEquivalent(entry.usd, 'COP', rates);
+                  ? localEquivalent(lineUsd, 'VES', rates)
+                  : localEquivalent(lineUsd, 'COP', rates);
             const primaryPrice =
               countryCode === 'AR'
-                ? `$${arsValue(entry.ars).toLocaleString('es-AR')} ARS`
-                : `${escapeHtml(entry.usd)} USDT`;
+                ? `$${lineArs.toLocaleString('es-AR')} ARS`
+                : `${lineUsd.toFixed(2)} USDT`;
             return (
               `<div class="cart-line">` +
               `<span>${escapeHtml(entry.game)} · ${escapeHtml(entry.item[0])}` +
-              `<small class="cart-local">${escapeHtml(entry.usd)} USDT${local ? ` · ${escapeHtml(local)}` : ''}</small></span>` +
+              `<small class="cart-local">${quantity} × ${escapeHtml(entry.usd)} USDT${local ? ` · ${escapeHtml(local)}` : ''}</small></span>` +
               `<b>${primaryPrice}</b>` +
               `<button type="button" data-remove="${index}" aria-label="Quitar ${escapeHtml(entry.item[0])} de ${escapeHtml(entry.game)}">Quitar</button>` +
               `</div>`
@@ -151,10 +165,17 @@ export function renderCartView(options: {
   }
 
   const total = cart.reduce(
-    (sum, entry) => sum + (countryCode === 'AR' ? arsValue(entry.ars) : Number(entry.usd)),
+    (sum, entry) =>
+      sum +
+      (countryCode === 'AR'
+        ? arsValue(entry.ars) * normalizeCartQuantity(entry.quantity)
+        : Number(entry.usd) * normalizeCartQuantity(entry.quantity)),
     0
   );
-  const totalUsd = cart.reduce((sum, entry) => sum + Number(entry.usd), 0);
+  const totalUsd = cart.reduce(
+    (sum, entry) => sum + Number(entry.usd) * normalizeCartQuantity(entry.quantity),
+    0
+  );
   const localTotal =
     countryCode === 'VE'
       ? localEquivalent(totalUsd, 'VES', rates)

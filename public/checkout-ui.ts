@@ -138,13 +138,14 @@ export function buildOrderSummaryText(options: {
 
   const lines = cart
     .map((item) => {
+      const quantity = item.quantity || 1;
       const local =
         countryCode === 'AR'
-          ? `$${item.ars} ARS`
+          ? `$${(Number(String(item.ars).replace(/\./g, '')) * quantity).toLocaleString('es-AR')} ARS`
           : countryCode === 'VE'
-            ? localEquivalent(item.usd, 'VES', rates)
-            : localEquivalent(item.usd, 'COP', rates);
-      return `${item.game} - ${item.item[0]} - ${item.usd} USDT${local ? ` / ${local}` : ''}`;
+            ? localEquivalent(Number(item.usd) * quantity, 'VES', rates)
+            : localEquivalent(Number(item.usd) * quantity, 'COP', rates);
+      return `${item.game} - ${item.item[0]} - ${quantity} unidad(es) - ${item.usd} USDT c/u${local ? ` / ${local}` : ''}`;
     })
     .join('\n');
 

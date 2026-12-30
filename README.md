@@ -28,6 +28,7 @@ Aplicación web de recargas digitales (Free Fire, Roblox, Blood Strike, PUBG Mob
   - `verify-binance-deposit` (10 req/min), `create-payment` (8 req/min) y `admin-ops` POST (30 req/min) aplican límite de frecuencia por usuario (`429` + `Retry-After`).
 - **UX/UI y calidad:**
   - Barra superior equilibrada con botón de modo oscuro/claro (`localStorage`).
+  - **Catálogo con cantidad:** selector `− / +` por producto (1 a 5 unidades), subtotal automático y acciones separadas **Enviar al carrito** y **Comprar**.
   - **Carrito autenticado:** persistencia por usuario (`localStorage`), botón **Quitar** y **Vaciar carrito**.
   - Escape HTML compartido (`escapeHtml`) y validación de `Origin` en endpoints de mutación.
 
