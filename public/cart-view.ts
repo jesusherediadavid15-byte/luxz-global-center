@@ -1,5 +1,13 @@
 import type { StoreItemTuple } from './catalog-sync';
 import { escapeHtml } from './html-escape';
+import type { LiveRates } from './live-rates';
+import {
+  applyLocalPriceMargin,
+  calculateLocalPrice,
+  formatLocalPrice
+} from './local-pricing';
+
+export type { LiveRates } from './live-rates';
 
 export type CartEntry = {
   gameId: string;
@@ -8,13 +16,6 @@ export type CartEntry = {
   usd: string;
   ars: string;
   quantity: number;
-};
-
-export type LiveRates = {
-  ARS: number | null;
-  VES: number | null;
-  COP: number | null;
-  updatedAt: string | null;
 };
 
 export type LocalRateCode = 'VES' | 'COP';
@@ -38,10 +39,8 @@ export function localEquivalent(
 ): string | null {
   const rate = rates[code];
   if (!rate) return null;
-  const amount = Number(usd) * rate;
-  return code === 'VES'
-    ? `Bs. ${amount.toLocaleString('es-VE', { maximumFractionDigits: 2 })}`
-    : `$ ${Math.round(amount).toLocaleString('es-CO')} COP`;
+  const amount = calculateLocalPrice(Number(usd), rate, code);
+  return amount === null ? null : formatLocalPrice(amount, code);
 }
 
 export function updateCheckoutPaymentBoxes(): void {
@@ -126,19 +125,19 @@ export function renderCartView(options: {
         cart
           .map((entry, index) => {
             const quantity = normalizeCartQuantity(entry.quantity);
-            const unitArs = arsValue(entry.ars);
+            const unitArs = applyLocalPriceMargin(arsValue(entry.ars), 'ARS');
             const unitUsd = Number(entry.usd);
             const lineArs = unitArs * quantity;
             const lineUsd = unitUsd * quantity;
             const local =
               countryCode === 'AR'
-                ? `$${lineArs.toLocaleString('es-AR')} ARS`
+                ? formatLocalPrice(lineArs, 'ARS')
                 : countryCode === 'VE'
                   ? localEquivalent(lineUsd, 'VES', rates)
                   : localEquivalent(lineUsd, 'COP', rates);
             const primaryPrice =
               countryCode === 'AR'
-                ? `$${lineArs.toLocaleString('es-AR')} ARS`
+                ? formatLocalPrice(lineArs, 'ARS')
                 : `${lineUsd.toFixed(2)} USDT`;
             return (
               `<div class="cart-line">` +
@@ -168,7 +167,8 @@ export function renderCartView(options: {
     (sum, entry) =>
       sum +
       (countryCode === 'AR'
-        ? arsValue(entry.ars) * normalizeCartQuantity(entry.quantity)
+        ? applyLocalPriceMargin(arsValue(entry.ars), 'ARS') *
+          normalizeCartQuantity(entry.quantity)
         : Number(entry.usd) * normalizeCartQuantity(entry.quantity)),
     0
   );
@@ -188,7 +188,7 @@ export function renderCartView(options: {
     totalEl.textContent =
       'Total: ' +
       (countryCode === 'AR'
-        ? `$${total.toLocaleString('es-AR')} ARS`
+        ? formatLocalPrice(total, 'ARS')
         : `${totalUsd.toFixed(2)} USDT${localTotal ? ` · ${localTotal}` : ''}`);
   }
 

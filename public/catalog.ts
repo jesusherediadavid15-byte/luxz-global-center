@@ -44,13 +44,18 @@ import {
   type StoreGame
 } from './catalog-sync';
 import {
+  loadStoredLiveRates,
+  mergeLiveRates,
+  storeLiveRates,
+  type LiveRates
+} from './live-rates';
+import {
   arsValue,
   localEquivalent,
   normalizeCartQuantity,
   renderCartView,
   updateCheckoutBinanceBox,
   type CartEntry,
-  type LiveRates,
   type LocalRateCode
 } from './cart-view';
 import {
@@ -61,6 +66,7 @@ import {
 import { getRequiredCheckoutFields } from './checkout-validation';
 import { clearFieldError } from './form-feedback';
 import { closePanel, openPanel } from './ui-panel';
+import { applyLocalPriceMargin, formatLocalPrice } from './local-pricing';
 
 const REFRESH_INTERVAL_MS = 5 * 60 * 1000;
 
@@ -68,7 +74,7 @@ let active = 'ff';
 let cart: CartEntry[] = [];
 let currentUserId: string | null = getCurrentAccountUserId();
 let pendingCartItem: SavedCartItemRef | null = null;
-let liveRates: LiveRates = { ARS: null, VES: null, COP: null, updatedAt: null };
+let liveRates: LiveRates = loadStoredLiveRates();
 const checkoutFieldValues = new Map<string, string>();
 let catalogGames: StoreGame[] = INITIAL_GAMES;
 let outOfStockKeys = new Set<string>();
@@ -267,29 +273,27 @@ function rebuildArsPrices(): void {
 }
 
 async function refreshRates(): Promise<void> {
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 12_000);
   try {
-    const response = await fetch(API_ENDPOINTS.exchangeRates, { cache: 'no-store' });
+    const response = await fetch(API_ENDPOINTS.exchangeRates, {
+      cache: 'no-store',
+      signal: controller.signal
+    });
     if (!response.ok) throw new Error('Cotización temporalmente no disponible');
     const data = (await response.json()) as {
       rates?: Partial<Record<'ARS' | 'VES' | 'COP', number | null>>;
       updatedAt?: string;
     };
-    liveRates = { ...liveRates, ...data.rates, updatedAt: data.updatedAt ?? null };
+    liveRates = mergeLiveRates(liveRates, data.rates ?? {}, data.updatedAt);
+    storeLiveRates(liveRates);
     rebuildArsPrices();
     if (!catalogView.hidden) renderProducts();
     renderCart(false);
-
-    const note = $('#rateStatus');
-    if (note && data.updatedAt) {
-      const updated = new Date(data.updatedAt);
-      note.textContent = `Referencia Binance P2P · actualizada ${updated.toLocaleTimeString(
-        'es-AR',
-        { hour: '2-digit', minute: '2-digit' }
-      )}`;
-    }
   } catch {
-    const note = $('#rateStatus');
-    if (note) note.textContent = 'No se pudo consultar Binance ahora. Se mostrará solo el precio en USDT.';
+    // Keep the last valid rates already in memory.
+  } finally {
+    window.clearTimeout(timeout);
   }
 }
 
@@ -382,15 +386,6 @@ function renderProducts(): void {
   const rateCode: LocalRateCode | null =
     country.value === 'VE' ? 'VES' : country.value === 'CO' ? 'COP' : null;
 
-  $('#rateStatus').textContent =
-    country.value === 'AR'
-      ? liveRates.ARS
-        ? `Referencia Binance P2P: 1 USDT = ${Math.round(liveRates.ARS).toLocaleString('es-AR')} ARS`
-        : 'Tasa ARS de referencia: 1 USDT = 1.740 ARS'
-      : rateCode && liveRates[rateCode]
-        ? 'Referencia Binance P2P activa'
-        : 'Consultando tasa Binance P2P…';
-
   const groups =
     game.id === 'ff'
       ? ['Diamantes', 'Pases · Próximamente', 'Tarjetas', 'Subida de nivel']
@@ -431,7 +426,7 @@ function renderProducts(): void {
           const local = unavailable
             ? ''
             : country.value === 'AR'
-              ? `$${arsValue(p[2]).toLocaleString('es-AR')} ARS`
+              ? formatLocalPrice(applyLocalPriceMargin(arsValue(p[2]), 'ARS'), 'ARS')
               : rateCode && p[1]
                 ? localEquivalent(p[1], rateCode, liveRates)
                 : null;
@@ -463,7 +458,10 @@ function renderProducts(): void {
           const subtotalLabel = unavailable
             ? ''
             : country.value === 'AR'
-              ? `$${(arsValue(p[2]) * quantity).toLocaleString('es-AR')} ARS`
+              ? formatLocalPrice(
+                  applyLocalPriceMargin(arsValue(p[2]), 'ARS') * quantity,
+                  'ARS'
+                )
               : rateCode
                 ? localEquivalent(subtotalUsdt, rateCode, liveRates)
                 : `${subtotalUsdt.toFixed(2)} USDT`;

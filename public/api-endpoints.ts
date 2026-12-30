@@ -14,5 +14,6 @@ export const API_ENDPOINTS = {
   adminCatalog: '/api/admin-catalog',
   adminTheme: '/api/admin-theme',
   adminMercadoPago: '/api/admin-mercadopago',
-  adminGems: '/api/admin-gems'
+  adminGems: '/api/admin-gems',
+  adminPricing: '/api/admin-pricing'
 } as const;

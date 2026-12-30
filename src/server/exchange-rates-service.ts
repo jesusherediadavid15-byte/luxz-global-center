@@ -5,6 +5,7 @@ import { createSharedTtlCache } from './shared-cache.ts';
 export const BINANCE_P2P_QUOTE_URL =
   'https://www.binance.com/bapi/c2c/v1/public/c2c/agent/quote-price';
 export const EXCHANGE_RATES_CACHE_TTL_MS = 60_000;
+export const EXCHANGE_RATE_REQUEST_TIMEOUT_MS = 8_000;
 
 export type SupportedFiat = 'ARS' | 'VES' | 'COP';
 
@@ -25,9 +26,17 @@ export async function fetchBinanceP2PRate(
   // SELL = vender USDT y recibir moneda local; se usa como referencia de conversión.
   url.searchParams.set('tradeType', 'SELL');
 
-  const response = await fetchImpl(url.toString(), {
-    headers: { accept: 'application/json', 'user-agent': 'LUXZ-GLOBAL-CENTER/1.0' }
-  });
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), EXCHANGE_RATE_REQUEST_TIMEOUT_MS);
+  let response: Response;
+  try {
+    response = await fetchImpl(url.toString(), {
+      headers: { accept: 'application/json', 'user-agent': 'LUXZ-GLOBAL-CENTER/1.0' },
+      signal: controller.signal
+    });
+  } finally {
+    clearTimeout(timeout);
+  }
   if (!response.ok) throw new Error(`Binance respondió ${response.status}`);
 
   const payload = (await response.json()) as unknown;

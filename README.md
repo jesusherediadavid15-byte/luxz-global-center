@@ -11,6 +11,7 @@ Aplicación web de recargas digitales (Free Fire, Roblox, Blood Strike, PUBG Mob
   - Cobertura de validación de jugadores en `/api/central-one` (caché TTL de 5 min).
 - **Cotizaciones en vivo (`/api/exchange-rates`):**
   - Tasas públicas de Binance P2P para **`ARS`**, **`VES`** y **`COP`** (caché TTL de 60 s, respaldo local `1 USDT = 1.740 ARS` si falla).
+  - Margen local de protección del 2 % centralizado en `public/local-pricing.ts`, aplicado una sola vez y redondeado hacia arriba en catálogo, carrito y checkout sin modificar los precios USDT.
 - **Cuentas y monedero (Supabase):**
   - Registro, inicio/cierre de sesión con `onAuthStateChange`, perfil, pedidos, avisos (con badge de no leídos y botón *Marcar leídos*), Luxz Gemas y misiones.
   - **Depósitos Binance Pay:** código único `LXZ-XXXXXXXXXX` (30 min), botón *Copiar código*, cuenta regresiva, tarjeta con ID `1263548233` y slot para QR (`/images/binance-pay-qr.png`), polling automático (se pausa si la pestaña está oculta) y verificación/acreditación atómica e idempotente en servidor (`/api/verify-binance-deposit`) con notificación automática en **Avisos**.

@@ -19,7 +19,8 @@ describe('frontend API endpoints', () => {
       adminCatalog: '/api/admin-catalog',
       adminTheme: '/api/admin-theme',
       adminMercadoPago: '/api/admin-mercadopago',
-      adminGems: '/api/admin-gems'
+      adminGems: '/api/admin-gems',
+      adminPricing: '/api/admin-pricing'
     });
   });
 
@@ -32,6 +33,7 @@ describe('frontend API endpoints', () => {
       ['public/wallet-binance-verify.ts', 'API_ENDPOINTS.verifyBinanceDeposit'],
       ['public/admin-client.ts', 'API_ENDPOINTS.adminOps'],
       ['public/admin-catalog-client.ts', 'API_ENDPOINTS.adminCatalog'],
+      ['public/admin-pricing-client.ts', 'API_ENDPOINTS.adminPricing'],
       ['public/site-theme.ts', 'API_ENDPOINTS.siteTheme'],
       ['public/admin-theme-client.ts', 'API_ENDPOINTS.adminTheme'],
       ['public/mercadopago-client.ts', 'API_ENDPOINTS.mercadoPagoConfig'],

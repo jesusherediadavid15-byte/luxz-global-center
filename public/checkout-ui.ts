@@ -2,6 +2,7 @@ import { getRequiredCheckoutFields, isBuiltinCheckoutGame } from './checkout-val
 import { clearFieldErrors, setFieldError } from './form-feedback';
 import { localEquivalent, type CartEntry, type LiveRates } from './cart-view';
 import { escapeHtml } from './html-escape';
+import { applyLocalPriceMargin, formatLocalPrice } from './local-pricing';
 
 export function buildPlayerFieldsHtml(activeGames: ReadonlySet<string>): string {
   let html = '';
@@ -141,7 +142,10 @@ export function buildOrderSummaryText(options: {
       const quantity = item.quantity || 1;
       const local =
         countryCode === 'AR'
-          ? `$${(Number(String(item.ars).replace(/\./g, '')) * quantity).toLocaleString('es-AR')} ARS`
+          ? formatLocalPrice(
+              applyLocalPriceMargin(Number(String(item.ars).replace(/\./g, '')), 'ARS') * quantity,
+              'ARS'
+            )
           : countryCode === 'VE'
             ? localEquivalent(Number(item.usd) * quantity, 'VES', rates)
             : localEquivalent(Number(item.usd) * quantity, 'COP', rates);

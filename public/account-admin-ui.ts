@@ -9,6 +9,7 @@ import { renderAdminMetricsHtml, renderAdminUsersHtml } from './admin-dashboard-
 import { createAdminGemsController } from './admin-gems-ui';
 import { createAdminMercadoPagoController } from './admin-mercadopago-ui';
 import { createAdminThemeController } from './admin-theme-ui';
+import { createAdminPricingController } from './admin-pricing-ui';
 import { escapeHtml as safe } from './html-escape';
 import { openSignedReceipt } from './mercadopago-client';
 
@@ -71,12 +72,15 @@ export function createAccountAdminController(deps: {
     }
   });
 
+  const ownerPricing = createAdminPricingController({ getAccessToken });
+
   function reset(): void {
     isAdmin = false;
     adminTheme.setVisible(false);
     adminMercadoPago.setVisible(false);
     adminGems.setVisible(false);
     ownerCatalog.setVisible(false);
+    ownerPricing.setVisible(false);
     const adminTab = document.getElementById('tab-admin-button');
     if (adminTab) adminTab.hidden = true;
     const adminPanel = document.getElementById('tab-admin');
@@ -137,7 +141,11 @@ export function createAccountAdminController(deps: {
 
     const isOwner = res.role === 'owner';
     ownerCatalog.setVisible(isOwner);
-    if (isOwner) void ownerCatalog.load();
+    ownerPricing.setVisible(isOwner);
+    if (isOwner) {
+      void ownerCatalog.load();
+      void ownerPricing.load();
+    }
 
     depositsEl.innerHTML = res.deposits.length
       ? res.deposits

@@ -11,6 +11,7 @@ import { getCachedGemsSnapshot } from './gems-service.ts';
 import { jsonResponse, methodNotAllowed } from './http.ts';
 import { createRedisClientFromEnv } from './redis-client.ts';
 import { listDynamicCatalog } from './supabase-catalog-repo.ts';
+import { listPriceOverrides } from './admin-pricing-repo.ts';
 
 function readSupabaseConfig(env: ServerEnv) {
   const url = env.SUPABASE_URL?.trim() ?? '';
@@ -63,11 +64,14 @@ export async function handleCentralOneCatalog(method: string, env: ServerEnv): P
     const marginPercent = resolveMarginPercent(env.CENTRALONE_MARGIN_PERCENT);
     const redis = createRedisClientFromEnv(env);
     const supabase = readSupabaseConfig(env);
-    const [dynamic, gemsSnapshot] = await Promise.all([
+    const [dynamic, gemsSnapshot, priceOverrides] = await Promise.all([
       supabase
         ? listDynamicCatalog(supabase, { includeInactive: false })
         : Promise.resolve({ games: [], items: [] }),
-      getCachedGemsSnapshot(supabase, redis)
+      getCachedGemsSnapshot(supabase, redis),
+      supabase
+        ? listPriceOverrides(supabase).catch(() => [])
+        : Promise.resolve([])
     ]);
     const storeMap = mergeStoreMappings(CENTRALONE_STORE_MAP, dynamic.games, dynamic.items);
     const dynamicGames: PublicDynamicGame[] = dynamic.games.map((game) => ({
@@ -90,6 +94,13 @@ export async function handleCentralOneCatalog(method: string, env: ServerEnv): P
       dynamicGames,
       gemsSnapshot
     });
+    const overrideBySku = new Map(priceOverrides.map((row) => [row.sku, row]));
+    for (const item of publicCatalog.items) {
+      const override = overrideBySku.get(item.sku);
+      if (!override) continue;
+      item.priceUsdt = override.sale_usdt ?? item.priceUsdt;
+      item.inStock = override.is_active && item.inStock;
+    }
     return jsonResponse(publicCatalog, 200, { 'cache-control': 'public, max-age=60' });
   } catch {
     return jsonResponse(

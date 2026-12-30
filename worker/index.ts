@@ -1,5 +1,6 @@
 import { handleAdminCatalog } from '../src/server/admin-catalog.ts';
 import { handleAdminOps } from '../src/server/admin-ops.ts';
+import { handleAdminPricing } from '../src/server/admin-pricing.ts';
 import { handleCentralOne, handleCentralOneCatalog } from '../src/server/central-one.ts';
 import { handleCreatePayment } from '../src/server/create-payment.ts';
 import type { ServerEnv } from '../src/server/env.ts';
@@ -14,6 +15,8 @@ import {
 import { handlePublicConfig } from '../src/server/public-config.ts';
 import { handleAdminTheme, handleSiteTheme } from '../src/server/site-theme.ts';
 import { handleVerifyBinanceDeposit } from '../src/server/verify-binance-deposit.ts';
+import { listSyncSettings } from '../src/server/admin-pricing-repo.ts';
+import { runCentralOneSync } from '../src/server/central-one-sync-service.ts';
 
 export type WorkerEnv = ServerEnv & {
   ASSETS: {
@@ -38,7 +41,8 @@ const API_ROUTES: Record<string, ApiRoute> = {
   '/api/admin-catalog': (request, env) => handleAdminCatalog(request, env),
   '/api/admin-theme': (request, env) => handleAdminTheme(request, env),
   '/api/admin-mercadopago': (request, env) => handleAdminMercadoPago(request, env),
-  '/api/admin-gems': (request, env) => handleAdminGems(request, env)
+  '/api/admin-gems': (request, env) => handleAdminGems(request, env),
+  '/api/admin-pricing': (request, env) => handleAdminPricing(request, env)
 };
 
 export async function handleWorkerRequest(request: Request, env: WorkerEnv): Promise<Response> {
@@ -61,5 +65,18 @@ export async function handleWorkerRequest(request: Request, env: WorkerEnv): Pro
 export default {
   async fetch(request: Request, env: WorkerEnv): Promise<Response> {
     return handleWorkerRequest(request, env);
+  },
+  async scheduled(_event: unknown, env: WorkerEnv): Promise<void> {
+    const url = env.SUPABASE_URL?.trim();
+    const publishableKey = env.SUPABASE_PUBLISHABLE_KEY?.trim();
+    const serviceRoleKey = env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+    const apiKey = env.CENTRALONE_API_KEY?.trim();
+    if (!url || !publishableKey || !serviceRoleKey || !apiKey) return;
+    const config = { url, publishableKey, serviceRoleKey };
+    const settings = (await listSyncSettings(config))[0];
+    if (!settings?.frequency_hours) return;
+    const next = settings.next_sync_at ? new Date(settings.next_sync_at).getTime() : 0;
+    if (next && Date.now() < next) return;
+    await runCentralOneSync(config, apiKey, settings);
   }
 };
